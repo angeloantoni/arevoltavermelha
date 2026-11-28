@@ -1,9 +1,28 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ArrowLeft, Save, Eye, Edit3, Check, UserPlus, AlertCircle, Clock, Tag, X } from 'lucide-react';
+import {
+  ArrowLeft,
+  Save,
+  Eye,
+  Edit3,
+  Check,
+  UserPlus,
+  AlertCircle,
+  Clock,
+  Tag,
+  X,
+  Link as LinkIcon,
+  Bold,
+  Italic,
+  Heading2,
+  Heading3,
+  Quote,
+  List,
+  Code,
+} from 'lucide-react';
 import { ArticleCategory, PublicationType, Article, Author } from '@/lib/types';
 import { calculateReadingTime } from '@/lib/readingTime';
 import { CONSELHO_EDITORIAL_UUID, isValidUuid, ensureValidUuid } from '@/lib/uuid';
@@ -93,6 +112,63 @@ export default function ArticleForm({ initialArticle, mode }: ArticleFormProps) 
 
   // Cálculo dinâmico do tempo de leitura em tempo real
   const { minutes: readingTimeMinutes, wordCount } = calculateReadingTime(content);
+
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+
+  // Inserção de formatação Markdown na seleção ou no cursor
+  const insertFormatting = (prefix: string, suffix: string = '', placeholder: string = '') => {
+    const textarea = textareaRef.current;
+    if (!textarea) return;
+
+    const start = textarea.selectionStart;
+    const end = textarea.selectionEnd;
+    const selectedText = content.substring(start, end);
+    const replacement = selectedText
+      ? `${prefix}${selectedText}${suffix}`
+      : `${prefix}${placeholder}${suffix}`;
+
+    const newContent = content.substring(0, start) + replacement + content.substring(end);
+    setContent(newContent);
+
+    setTimeout(() => {
+      textarea.focus();
+      if (selectedText) {
+        textarea.setSelectionRange(start, start + replacement.length);
+      } else {
+        const newPos = start + prefix.length;
+        textarea.setSelectionRange(newPos, newPos + placeholder.length);
+      }
+    }, 0);
+  };
+
+  // Inserção interativa de Link Markdown
+  const handleInsertLink = () => {
+    const textarea = textareaRef.current;
+    if (!textarea) return;
+
+    const start = textarea.selectionStart;
+    const end = textarea.selectionEnd;
+    const selectedText = content.substring(start, end);
+
+    const url = window.prompt('Insira a URL do link (ex: https://exemplo.com):', 'https://');
+    if (!url || !url.trim() || url === 'https://') return;
+
+    const cleanUrl = url.trim();
+    let linkTitle = selectedText;
+    if (!linkTitle) {
+      const promptedTitle = window.prompt('Texto de exibição do link (ou deixe em branco para usar o próprio link):', 'link');
+      linkTitle = promptedTitle ? promptedTitle.trim() : cleanUrl;
+    }
+
+    const markdownLink = `[${linkTitle}](${cleanUrl})`;
+    const newContent = content.substring(0, start) + markdownLink + content.substring(end);
+    setContent(newContent);
+
+    setTimeout(() => {
+      textarea.focus();
+      textarea.setSelectionRange(start, start + markdownLink.length);
+    }, 0);
+  };
 
   const addTag = (raw: string) => {
     const clean = raw.trim().toUpperCase().replace(/^#/, '');
@@ -394,14 +470,16 @@ export default function ArticleForm({ initialArticle, mode }: ArticleFormProps) 
             </div>
           </div>
 
-          {/* Upload Direto da Imagem de Capa */}
+          {/* Upload Direto da Imagem de Capa com Enquadramento 16:9 */}
           <ImageUploadField
             label="IMAGEM DE CAPA DO ARTIGO (P&B / ALTO CONTRASTE)*:"
             value={coverImageUrl}
             onChange={setCoverImageUrl}
             folder="artigos"
             aspectRatio="video"
-            helpText="Envie um arquivo de imagem do dispositivo para a subpasta 'imagens_artigos' do bucket 'Midia' no Supabase Storage ou informe uma URL externa."
+            enableCrop={true}
+            targetSlug={slug}
+            helpText="Selecione um arquivo para enquadrar em 16:9 (arrastar, zoom e filtro P&B) e enviar para 'imagens_artigos' no bucket 'Midia', ou cole uma URL externa abaixo."
           />
 
           <div className="space-y-1">
@@ -521,13 +599,112 @@ export default function ArticleForm({ initialArticle, mode }: ArticleFormProps) 
 
             <div className="p-4">
               {activeTab === 'editor' ? (
-                <textarea
-                  rows={16}
-                  required
-                  value={content}
-                  onChange={(e) => setContent(e.target.value)}
-                  className="w-full p-3 font-mono text-xs focus:outline-none focus:ring-0 leading-relaxed border border-neutral-200"
-                />
+                <div className="space-y-2">
+                  {/* Barra de Ferramentas de Formatação Brutalista com Ação + LINK */}
+                  <div className="flex flex-wrap items-center gap-1.5 p-2 bg-neutral-100 border border-rev-black shadow-[2px_2px_0px_#111111]">
+                    <button
+                      type="button"
+                      onClick={handleInsertLink}
+                      className="btn-brutalist !py-1 !px-2.5 !text-xs !bg-rev-red !text-white hover:!bg-rev-black inline-flex items-center gap-1.5 font-mono font-bold cursor-pointer"
+                      title="Inserir Link no texto [texto](url)"
+                    >
+                      <LinkIcon className="w-3.5 h-3.5" />
+                      <span>+ LINK</span>
+                    </button>
+
+                    <div className="h-5 w-[1px] bg-neutral-300 mx-1 hidden sm:block" />
+
+                    <button
+                      type="button"
+                      onClick={() => insertFormatting('**', '**', 'texto em negrito')}
+                      className="btn-brutalist !py-1 !px-2 !text-xs font-mono font-bold inline-flex items-center gap-1 cursor-pointer"
+                      title="Negrito (**texto**)"
+                    >
+                      <Bold className="w-3 h-3" />
+                      <span>B</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => insertFormatting('*', '*', 'texto em itálico')}
+                      className="btn-brutalist !py-1 !px-2 !text-xs font-mono font-bold inline-flex items-center gap-1 italic cursor-pointer"
+                      title="Itálico (*texto*)"
+                    >
+                      <Italic className="w-3 h-3" />
+                      <span>I</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => insertFormatting('\n## ', '\n', 'Subtítulo Conceitual')}
+                      className="btn-brutalist !py-1 !px-2 !text-xs font-mono font-bold inline-flex items-center gap-1 cursor-pointer"
+                      title="Título H2 (## Subtítulo)"
+                    >
+                      <Heading2 className="w-3 h-3" />
+                      <span>H2</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => insertFormatting('\n### ', '\n', 'Seção Temática')}
+                      className="btn-brutalist !py-1 !px-2 !text-xs font-mono font-bold inline-flex items-center gap-1 cursor-pointer"
+                      title="Título H3 (### Seção)"
+                    >
+                      <Heading3 className="w-3 h-3" />
+                      <span>H3</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => insertFormatting('\n> "', '"\n', 'Citação teórica ou histórica')}
+                      className="btn-brutalist !py-1 !px-2 !text-xs font-mono font-bold inline-flex items-center gap-1 cursor-pointer"
+                      title="Citação em bloco (> citação)"
+                    >
+                      <Quote className="w-3 h-3" />
+                      <span>QUOTE</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => insertFormatting('\n- ', '\n', 'Item de lista')}
+                      className="btn-brutalist !py-1 !px-2 !text-xs font-mono font-bold inline-flex items-center gap-1 cursor-pointer"
+                      title="Lista com marcadores (- item)"
+                    >
+                      <List className="w-3 h-3" />
+                      <span>LISTA</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => insertFormatting('`', '`', 'código')}
+                      className="btn-brutalist !py-1 !px-2 !text-xs font-mono font-bold inline-flex items-center gap-1 cursor-pointer"
+                      title="Código em linha (`código`)"
+                    >
+                      <Code className="w-3 h-3" />
+                      <span>CODE</span>
+                    </button>
+                  </div>
+
+                  <textarea
+                    ref={textareaRef}
+                    rows={18}
+                    required
+                    value={content}
+                    onChange={(e) => setContent(e.target.value)}
+                    className="w-full p-3 font-mono text-xs focus:outline-none focus:ring-2 focus:ring-rev-red leading-relaxed border border-rev-black bg-white"
+                  />
+
+                  {/* Dica discreta sobre links e formatação */}
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-neutral-500 pt-1">
+                    <span className="flex items-center gap-1.5">
+                      <span className="w-1.5 h-1.5 bg-rev-red inline-block shrink-0" />
+                      <span>
+                        Dica editorial: links em Markdown <code className="text-rev-black font-bold">[texto](https://...)</code> ou URLs diretas (<code className="text-rev-black font-bold">https://...</code>) são renderizados automaticamente como links clicáveis e estilizados na leitura.
+                      </span>
+                    </span>
+                    <span className="shrink-0 font-bold text-neutral-400">MARKDOWN ATIVO</span>
+                  </div>
+                </div>
               ) : (
                 <div className="bg-white border border-rev-black overflow-hidden shadow-[3px_3px_0px_#111111]">
                   {/* Top Banner Fotográfico P&B da Pré-visualização */}

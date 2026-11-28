@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useState, useRef } from 'react';
-import Image from 'next/image';
 import { Upload, X, Loader2, Link as LinkIcon, Check, Image as ImageIcon, Crop } from 'lucide-react';
 import { supabase, isSupabaseConfigured } from '@/lib/supabase';
 import ImageCropperModal from './ImageCropperModal';
@@ -29,16 +28,15 @@ export default function ImageUploadField({
 }: ImageUploadFieldProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
-  const [showUrlInput, setShowUrlInput] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
-  // Estados do Modal de Recorte Interativo (1:1)
+  // Estados do Modal de Recorte Interativo (16:9 para artigos ou 1:1 para autores)
   const [isCropperOpen, setIsCropperOpen] = useState(false);
   const [cropImageSrc, setCropImageSrc] = useState<string>('');
 
-  const shouldCrop = enableCrop !== undefined ? enableCrop : (aspectRatio === 'square');
-  const isAuthor = folder === 'autores' || Boolean(enableCrop) || aspectRatio === 'square' || Boolean(targetSlug && folder !== 'artigos');
+  const isAuthor = folder === 'autores' || (folder !== 'artigos' && aspectRatio === 'square');
+  const shouldCrop = enableCrop !== undefined ? enableCrop : true;
 
   const executeUpload = async (fileOrBlob: File | Blob, desiredName?: string) => {
     setUploading(true);
@@ -47,28 +45,26 @@ export default function ImageUploadField({
 
     const cleanSlug = targetSlug
       ? targetSlug.toLowerCase().replace(/[^a-z0-9]/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '')
-      : 'autor';
+      : (isAuthor ? 'autor' : 'capa');
 
     let filePath: string;
     let fileNameOnly: string;
 
     if (desiredName) {
-      filePath = desiredName.startsWith('imagens_') ? desiredName : (isAuthor ? `imagens_autores/${desiredName.split('/').pop()}` : `imagens_artigos/${desiredName.split('/').pop()}`);
+      filePath = desiredName.startsWith('imagens_')
+        ? desiredName
+        : (isAuthor ? `imagens_autores/${desiredName.split('/').pop()}` : `imagens_artigos/${desiredName.split('/').pop()}`);
       fileNameOnly = filePath.split('/').pop() || `${Date.now()}-${cleanSlug}.jpg`;
     } else if (isAuthor) {
       fileNameOnly = `${Date.now()}-${cleanSlug || 'autor'}.jpg`;
       filePath = `imagens_autores/${fileNameOnly}`;
-    } else if (fileOrBlob instanceof File && fileOrBlob.name) {
-      const cleanOriginal = fileOrBlob.name.toLowerCase().replace(/[^a-z0-9.-]/g, '-') || 'capa.jpg';
-      fileNameOnly = `${Date.now()}-${cleanOriginal}`;
-      filePath = `imagens_artigos/${fileNameOnly}`;
     } else {
-      fileNameOnly = `${Date.now()}-capa.jpg`;
+      fileNameOnly = `${Date.now()}-${cleanSlug || 'capa'}.jpg`;
       filePath = `imagens_artigos/${fileNameOnly}`;
     }
 
     try {
-      const contentType = fileOrBlob.type || (isAuthor ? 'image/jpeg' : 'image/jpeg');
+      const contentType = 'image/jpeg';
 
       // 1. Tentar upload direto no bucket 'Midia' do Supabase Storage
       if (isSupabaseConfigured && supabase) {
@@ -88,7 +84,7 @@ export default function ImageUploadField({
 
             if (publicData?.publicUrl) {
               onChange(publicData.publicUrl);
-              setSuccessMsg('Upload concluído com sucesso no Supabase Storage!');
+              setSuccessMsg('Upload e enquadramento concluídos com sucesso no Supabase Storage!');
               setTimeout(() => setSuccessMsg(null), 3000);
               return true;
             }
@@ -158,7 +154,7 @@ export default function ImageUploadField({
     setError(null);
     setSuccessMsg(null);
 
-    // Se recorte estiver ativado (padrão para autores / proporção 1:1), abre o modal de enquadramento
+    // Se recorte estiver ativado (padrão true), abre o modal de enquadramento
     if (shouldCrop) {
       const previewUrl = URL.createObjectURL(file);
       setCropImageSrc(previewUrl);
@@ -170,12 +166,14 @@ export default function ImageUploadField({
     await executeUpload(file);
   };
 
-  // Confirmação do recorte via Canvas (recebe Blob 400x400)
+  // Confirmação do recorte via Canvas
   const handleCropperConfirm = async (croppedBlob: Blob) => {
     const cleanSlug = targetSlug
       ? targetSlug.toLowerCase().replace(/[^a-z0-9]/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '')
-      : 'autor';
-    const filePath = `imagens_autores/${Date.now()}-${cleanSlug || 'autor'}.jpg`;
+      : (isAuthor ? 'autor' : 'capa');
+
+    const folderPrefix = isAuthor ? 'imagens_autores' : 'imagens_artigos';
+    const filePath = `${folderPrefix}/${Date.now()}-${cleanSlug || (isAuthor ? 'autor' : 'capa')}.jpg`;
 
     const success = await executeUpload(croppedBlob, filePath);
     if (success) {
@@ -214,17 +212,9 @@ export default function ImageUploadField({
     <div className="space-y-2 font-mono text-xs">
       <div className="flex items-center justify-between">
         <label className="font-bold uppercase text-rev-black block">{label}</label>
-        <button
-          type="button"
-          onClick={() => setShowUrlInput(!showUrlInput)}
-          className="text-[10px] text-neutral-500 hover:text-rev-black flex items-center gap-1 underline cursor-pointer"
-        >
-          <LinkIcon className="w-3 h-3" />
-          <span>{showUrlInput ? 'Ocultar campo de URL' : 'Ou colar URL externa'}</span>
-        </button>
       </div>
 
-      {helpText && <p className="text-[11px] text-neutral-500">{helpText}</p>}
+      {helpText && <p className="text-[11px] text-neutral-500 leading-relaxed">{helpText}</p>}
 
       {/* Caixa de Ações de Upload Brutalista */}
       <div className="border border-rev-black bg-neutral-50 p-3 sm:p-4 shadow-[2px_2px_0px_#111111] space-y-3">
@@ -247,12 +237,12 @@ export default function ImageUploadField({
             {uploading ? (
               <>
                 <Loader2 className="w-4 h-4 animate-spin" />
-                <span>ENVIANDO PARA STORAGE...</span>
+                <span>PROCESSANDO IMAGEM...</span>
               </>
             ) : (
               <>
                 <Upload className="w-4 h-4" />
-                <span>ENVIAR IMAGEM DO DISPOSITIVO</span>
+                <span>SELECIONAR E ENQUADRAR IMAGEM</span>
               </>
             )}
           </button>
@@ -264,21 +254,21 @@ export default function ImageUploadField({
                   type="button"
                   onClick={handleOpenExistingCrop}
                   disabled={uploading}
-                  className="btn-brutalist !bg-neutral-800 !text-white hover:!bg-rev-black flex items-center justify-center gap-1.5 !py-2.5 !px-3"
+                  className="btn-brutalist !bg-neutral-800 !text-white hover:!bg-rev-black flex items-center justify-center gap-1.5 !py-2.5 !px-3 cursor-pointer"
                   title="Ajustar enquadramento e recorte da imagem"
                 >
                   <Crop className="w-3.5 h-3.5 text-rev-red" />
-                  <span>AJUSTAR ENQUADRAMENTO</span>
+                  <span>REENQUADRAR</span>
                 </button>
               )}
               <button
                 type="button"
                 onClick={handleClear}
-                className="btn-brutalist !bg-white !text-neutral-700 hover:!bg-neutral-200 flex items-center justify-center gap-1.5 !py-2.5 !px-3"
+                className="btn-brutalist !bg-white !text-neutral-700 hover:!bg-neutral-200 flex items-center justify-center gap-1.5 !py-2.5 !px-3 cursor-pointer"
                 title="Remover imagem atual"
               >
                 <X className="w-3.5 h-3.5" />
-                <span>REMOVER FOTO</span>
+                <span>REMOVER</span>
               </button>
             </div>
           )}
@@ -298,32 +288,37 @@ export default function ImageUploadField({
           </div>
         )}
 
-        {/* Campo opcional para colar URL externa */}
-        {showUrlInput && (
-          <div className="pt-2 border-t border-neutral-200 space-y-1">
-            <span className="text-[10px] text-neutral-500 uppercase block">URL DIRETA:</span>
-            <input
-              type="text"
-              value={value}
-              onChange={(e) => onChange(e.target.value)}
-              placeholder="https://exemplo.com/foto.jpg"
-              className="w-full px-3 py-2 border border-rev-black bg-white text-xs focus:ring-2 focus:ring-rev-red outline-none"
-            />
+        {/* Campo de URL da imagem (sempre visível para visualização, cópia ou inserção externa) */}
+        <div className="pt-2 border-t border-neutral-200 space-y-1">
+          <div className="flex items-center justify-between text-[10px] text-neutral-600 font-bold uppercase">
+            <span>URL DA IMAGEM (SUPABASE STORAGE OU EXTERNA):</span>
+            {value && (
+              <span className="text-[10px] text-green-700 font-normal">
+                ✓ Imagem vinculada
+              </span>
+            )}
           </div>
-        )}
+          <input
+            type="text"
+            value={value}
+            onChange={(e) => onChange(e.target.value)}
+            placeholder="https://... (preenchida automaticamente no upload ou cole uma URL externa)"
+            className="w-full px-3 py-2 border border-rev-black bg-white text-xs focus:ring-2 focus:ring-rev-red outline-none font-mono"
+          />
+        </div>
 
         {/* Pré-visualização da Imagem */}
         {value ? (
           <div className="pt-2">
             <div className="text-[10px] text-neutral-500 uppercase mb-1.5 flex items-center gap-1">
               <ImageIcon className="w-3 h-3 text-rev-red" />
-              <span>PRÉ-VISUALIZAÇÃO DA IMAGEM ATUAL:</span>
+              <span>PRÉ-VISUALIZAÇÃO DO ENQUADRAMENTO ({aspectRatio === 'square' ? '1:1' : '16:9'}):</span>
             </div>
             <div
-              className={`relative border-2 border-rev-black bg-neutral-200 overflow-hidden shadow-[2px_2px_0px_#111111] ${
+              className={`relative border-2 border-rev-black bg-neutral-900 overflow-hidden shadow-[2px_2px_0px_#111111] ${
                 aspectRatio === 'square'
                   ? 'w-24 h-24 sm:w-28 sm:h-28'
-                  : 'w-full max-w-sm aspect-[16/10]'
+                  : 'w-full max-w-md aspect-[16/9]'
               }`}
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -337,18 +332,15 @@ export default function ImageUploadField({
                 }}
               />
             </div>
-            <div className="text-[10px] text-neutral-500 truncate mt-1 max-w-md">
-              Origem: <code className="bg-neutral-200 px-1 py-0.5">{value}</code>
-            </div>
           </div>
         ) : (
           <div className="text-[11px] text-neutral-400 italic pt-1">
-            Nenhuma imagem selecionada. Envie um arquivo ou informe uma URL.
+            Nenhuma imagem selecionada. Envie um arquivo para enquadrar ou informe uma URL externa.
           </div>
         )}
       </div>
 
-      {/* Modal Interativo de Recorte e Enquadramento 1:1 */}
+      {/* Modal Interativo de Recorte e Enquadramento (16:9 para artigos, 1:1 para autores) */}
       {isCropperOpen && (
         <ImageCropperModal
           isOpen={isCropperOpen}
@@ -356,6 +348,7 @@ export default function ImageUploadField({
           onConfirm={handleCropperConfirm}
           onCancel={handleCropperCancel}
           isProcessing={uploading}
+          aspectRatio={aspectRatio === 'square' ? '1:1' : '16:9'}
         />
       )}
     </div>

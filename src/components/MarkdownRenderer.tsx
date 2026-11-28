@@ -7,25 +7,75 @@ interface MarkdownRendererProps {
   className?: string;
 }
 
+function isExternalUrl(url: string): boolean {
+  return /^https?:\/\//i.test(url) || url.startsWith('//');
+}
+
 /**
  * Utilitário para formatar elementos inline no texto:
+ * - Links em Markdown: [texto](url)
+ * - Autolinks diretos: https://... ou http://...
  * - Negrito: **texto**
  * - Itálico: *texto*
- * - Links: [texto](url)
  * - Código inline: `código`
  */
 function renderInlineFormatting(text: string): React.ReactNode {
-  // Regex combinada para tokens inline
-  const inlineRegex = /(\*\*.*?\*\*|\*.*?\*|`.*?`|\[.*?\]\(.*?\))/g;
+  // Regex combinada para tokens inline: Markdown links, autolinks, negrito, itálico e código
+  const inlineRegex = /(\[.*?\]\(.*?\)|https?:\/\/[^\s<>)"]+|\*\*.*?\*\*|\*.*?\*|`.*?`)/g;
   const parts = text.split(inlineRegex);
 
   return parts.map((part, i) => {
     if (!part) return null;
 
+    // Link em Markdown: [texto](url)
+    const linkMatch = part.match(/^\[(.*?)\]\((.*?)\)$/);
+    if (linkMatch) {
+      const [, linkText, linkUrl] = linkMatch;
+      const cleanUrl = linkUrl.trim();
+      const isExternal = isExternalUrl(cleanUrl);
+      return (
+        <a
+          key={`link-${i}`}
+          href={cleanUrl}
+          target={isExternal ? '_blank' : undefined}
+          rel={isExternal ? 'noopener noreferrer' : undefined}
+          className="text-rev-red font-bold underline underline-offset-4 hover:text-rev-black transition-colors break-words"
+        >
+          {linkText}
+        </a>
+      );
+    }
+
+    // Autolink direto: https://... ou http://...
+    if (/^https?:\/\//i.test(part)) {
+      // Remove pontuações finais de frase que não pertençam à URL (.,;:!?)
+      let cleanUrl = part;
+      let trailingPunct = '';
+      const punctMatch = part.match(/[.,;:!?)]+$/);
+      if (punctMatch) {
+        trailingPunct = punctMatch[0];
+        cleanUrl = part.slice(0, -trailingPunct.length);
+      }
+
+      return (
+        <React.Fragment key={`autolink-${i}`}>
+          <a
+            href={cleanUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-rev-red font-bold underline underline-offset-4 hover:text-rev-black transition-colors break-words"
+          >
+            {cleanUrl}
+          </a>
+          {trailingPunct}
+        </React.Fragment>
+      );
+    }
+
     // Negrito: **texto**
     if (part.startsWith('**') && part.endsWith('**') && part.length >= 4) {
       return (
-        <strong key={i} className="font-bold text-rev-black">
+        <strong key={`bold-${i}`} className="font-bold text-rev-black">
           {part.slice(2, -2)}
         </strong>
       );
@@ -34,7 +84,7 @@ function renderInlineFormatting(text: string): React.ReactNode {
     // Itálico: *texto*
     if (part.startsWith('*') && part.endsWith('*') && part.length >= 2) {
       return (
-        <em key={i} className="italic text-neutral-900">
+        <em key={`italic-${i}`} className="italic text-neutral-900">
           {part.slice(1, -1)}
         </em>
       );
@@ -44,28 +94,11 @@ function renderInlineFormatting(text: string): React.ReactNode {
     if (part.startsWith('`') && part.endsWith('`') && part.length >= 2) {
       return (
         <code
-          key={i}
+          key={`code-${i}`}
           className="px-1.5 py-0.5 bg-neutral-200 text-rev-red font-mono text-xs font-bold border border-neutral-300 mx-0.5"
         >
           {part.slice(1, -1)}
         </code>
-      );
-    }
-
-    // Link: [texto](url)
-    const linkMatch = part.match(/^\[(.*?)\]\((.*?)\)$/);
-    if (linkMatch) {
-      const [, linkText, linkUrl] = linkMatch;
-      return (
-        <a
-          key={i}
-          href={linkUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="text-rev-red font-bold underline underline-offset-2 hover:text-rev-black transition-colors"
-        >
-          {linkText}
-        </a>
       );
     }
 
@@ -149,7 +182,7 @@ export default function MarkdownRenderer({ content, className = '' }: MarkdownRe
           key={`h1-${index}`}
           className="font-display font-black text-2xl sm:text-3xl uppercase tracking-tight text-rev-black mt-10 mb-4 border-b-2 border-rev-black pb-2 leading-tight"
         >
-          {trimmed.replace('# ', '')}
+          {renderInlineFormatting(trimmed.replace('# ', ''))}
         </h2>
       );
       return;
@@ -163,7 +196,7 @@ export default function MarkdownRenderer({ content, className = '' }: MarkdownRe
           key={`h2-${index}`}
           className="font-display font-black text-xl sm:text-2xl uppercase tracking-tight text-rev-black mt-8 mb-3 leading-snug"
         >
-          {trimmed.replace('## ', '')}
+          {renderInlineFormatting(trimmed.replace('## ', ''))}
         </h3>
       );
       return;
@@ -177,7 +210,7 @@ export default function MarkdownRenderer({ content, className = '' }: MarkdownRe
           key={`h3-${index}`}
           className="font-display font-black text-lg sm:text-xl uppercase tracking-tight text-rev-red mt-6 mb-2"
         >
-          {trimmed.replace('### ', '')}
+          {renderInlineFormatting(trimmed.replace('### ', ''))}
         </h4>
       );
       return;
