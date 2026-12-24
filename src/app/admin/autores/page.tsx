@@ -3,19 +3,33 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { Author } from '@/lib/types';
+import { Author, AuthorGender } from '@/lib/types';
 import { CONSELHO_EDITORIAL_UUID } from '@/lib/uuid';
 import { Plus, Users, Edit2, Trash2, X, Check, FileText, BookOpen, AlertCircle, Loader2 } from 'lucide-react';
 import LogoutButton from '../LogoutButton';
 import ImageUploadField from '@/components/ImageUploadField';
 import AuthorAvatar from '@/components/AuthorAvatar';
+import {
+  GENDER_OPTIONS,
+  formatAuthorRole,
+  getGenderBadgeLabel,
+  normalizeGender,
+} from '@/lib/formatRole';
 
 const ROLES = [
   'Autor',
   'Tradutor',
-  'Conselho Editorial',
+  'Editor',
+  'Revisor',
+  'Pesquisador',
   'Pesquisador Histórico',
+  'Coordenador',
+  'Colaborador',
+  'Colunista',
   'Colunista Convidado',
+  'Ensaísta',
+  'Militante',
+  'Conselho Editorial',
 ];
 
 export default function AdminAutoresPage() {
@@ -27,6 +41,7 @@ export default function AdminAutoresPage() {
   // Campos do formulário
   const [name, setName] = useState('');
   const [role, setRole] = useState('Autor');
+  const [gender, setGender] = useState<AuthorGender>('masculino');
   const [bio, setBio] = useState('');
   const [avatarUrl, setAvatarUrl] = useState('');
   const [feedback, setFeedback] = useState<string | null>(null);
@@ -55,6 +70,7 @@ export default function AdminAutoresPage() {
     setEditingId(null);
     setName('');
     setRole('Autor');
+    setGender('masculino');
     setBio('');
     setAvatarUrl('');
     setError(null);
@@ -64,7 +80,11 @@ export default function AdminAutoresPage() {
   const openEditModal = (author: Author) => {
     setEditingId(author.id);
     setName(author.name);
-    setRole(author.role);
+    setRole(author.role || 'Autor');
+    setGender(
+      normalizeGender(author.gender) ||
+        (author.id === CONSELHO_EDITORIAL_UUID ? 'institucional' : 'masculino')
+    );
     setBio(author.bio || '');
     setAvatarUrl(author.avatar_url || '');
     setError(null);
@@ -91,6 +111,7 @@ export default function AdminAutoresPage() {
       const payload = {
         name: name.trim(),
         role,
+        gender,
         bio: bio.trim(),
         avatar_url: avatarUrl.trim() || (name.toLowerCase().includes('conselho') ? '/logo.webp' : null),
       };
@@ -254,9 +275,14 @@ export default function AdminAutoresPage() {
                         <div className="text-[10px] text-neutral-500">/{author.slug}</div>
                       </td>
                       <td className="py-3 px-4">
-                        <span className="bg-neutral-200 text-neutral-800 px-2 py-0.5 font-bold uppercase text-[10px] border border-neutral-300">
-                          {author.role}
-                        </span>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="bg-neutral-200 text-neutral-800 px-2 py-0.5 font-bold uppercase text-[10px] border border-neutral-300">
+                            {formatAuthorRole(author.role, author.gender)}
+                          </span>
+                          <span className="text-[9px] text-neutral-500 uppercase">
+                            ({getGenderBadgeLabel(author.gender)})
+                          </span>
+                        </div>
                       </td>
                       <td className="py-3 px-4 text-[10px] text-neutral-500 font-mono">
                         {author.id}
@@ -292,7 +318,7 @@ export default function AdminAutoresPage() {
         {/* Modal de Criação / Edição de Autor */}
         {isModalOpen && (
           <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
-            <div className="bg-white border-2 border-rev-black shadow-[6px_6px_0px_#C81E1E] w-full max-w-lg p-6 animate-in zoom-in-95">
+            <div className="bg-white border-2 border-rev-black shadow-[6px_6px_0px_#C81E1E] w-full max-w-lg max-h-[90vh] overflow-y-auto p-6 animate-in zoom-in-95">
               <div className="flex items-center justify-between border-b border-rev-black pb-3 mb-4">
                 <div className="font-display font-black text-lg uppercase text-rev-black">
                   {editingId ? 'EDITAR AUTOR / TRADUTOR' : 'CADASTRAR NOVO AUTOR'}
@@ -336,12 +362,44 @@ export default function AdminAutoresPage() {
                     onChange={(e) => setRole(e.target.value)}
                     className="w-full px-3 py-2 border border-rev-black bg-white focus:ring-2 focus:ring-rev-red outline-none"
                   >
+                    {!ROLES.includes(role) && role && (
+                      <option value={role}>{role}</option>
+                    )}
                     {ROLES.map((r) => (
                       <option key={r} value={r}>
                         {r}
                       </option>
                     ))}
                   </select>
+                </div>
+
+                <div>
+                  <label className="block font-bold uppercase text-rev-black mb-1">
+                    GÊNERO / FLEXÃO DE FUNÇÃO*:
+                  </label>
+                  <select
+                    required
+                    value={gender}
+                    onChange={(e) => setGender(e.target.value as AuthorGender)}
+                    className="w-full px-3 py-2 border border-rev-black bg-white focus:ring-2 focus:ring-rev-red outline-none"
+                  >
+                    {GENDER_OPTIONS.map((opt) => (
+                      <option key={opt.value} value={opt.value}>
+                        {opt.label}
+                      </option>
+                    ))}
+                  </select>
+                  <div className="mt-1.5 px-2.5 py-1.5 bg-neutral-100 border border-neutral-300 text-[11px] text-neutral-700 flex flex-wrap items-center justify-between gap-2">
+                    <span>
+                      Prévia de exibição:{' '}
+                      <strong className="text-rev-black">
+                        {formatAuthorRole(role, gender) || role}
+                      </strong>
+                    </span>
+                    <span className="text-[10px] text-neutral-500">
+                      Tradução: <strong>{formatAuthorRole('Tradutor', gender)}</strong>
+                    </span>
+                  </div>
                 </div>
 
                 <ImageUploadField

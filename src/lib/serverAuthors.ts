@@ -15,6 +15,7 @@ export const DEFAULT_AUTHORS_WITH_UUIDS: Author[] = [
     name: 'Conselho Editorial',
     slug: 'conselho-editorial',
     role: 'Direção Política e Editorial',
+    gender: 'institucional',
     bio: 'Órgão colegiado de direção política, teórica e editorial da revista A Revolta Vermelha.',
     avatar_url: '/logo.webp',
     articles_count: 5,
@@ -242,6 +243,7 @@ export async function getAuthorById(id: string): Promise<Author | undefined> {
 export async function createAuthor(payload: {
   name: string;
   role: string;
+  gender?: string | null;
   bio?: string;
   avatar_url?: string;
   slug?: string;
@@ -257,6 +259,9 @@ export async function createAuthor(payload: {
       .replace(/\s+/g, '-');
 
   const role = payload.role.trim();
+  const gender =
+    payload.gender?.trim() ||
+    (slug === 'conselho-editorial' ? 'institucional' : 'masculino');
   const bio = payload.bio?.trim() || '';
   const avatar_url = payload.avatar_url?.trim() || (slug === 'conselho-editorial' ? '/logo.webp' : null);
 
@@ -268,6 +273,7 @@ export async function createAuthor(payload: {
         name,
         slug,
         role,
+        gender,
         bio,
         avatar_url,
       })
@@ -295,6 +301,7 @@ export async function createAuthor(payload: {
     name,
     slug,
     role,
+    gender,
     bio,
     avatar_url,
     articles_count: 0,
@@ -321,6 +328,9 @@ export async function updateAuthor(
     if (payload.name !== undefined) updateFields.name = payload.name;
     if (payload.slug !== undefined) updateFields.slug = payload.slug;
     if (payload.role !== undefined) updateFields.role = payload.role;
+    if (payload.gender !== undefined) {
+      updateFields.gender = payload.gender?.trim() || null;
+    }
     if (payload.bio !== undefined) updateFields.bio = payload.bio;
     if (payload.avatar_url !== undefined) {
       updateFields.avatar_url = payload.avatar_url?.trim() || null;

@@ -8,6 +8,7 @@ import {
   resolveAuthorSlug,
   ArticleLike,
 } from '@/lib/authorMatching';
+import { formatAuthorRole } from '@/lib/formatRole';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
@@ -43,6 +44,7 @@ interface AuthorRecord {
   name?: string | null;
   slug?: string | null;
   role?: string | null;
+  gender?: string | null;
   bio?: string | null;
   avatar_url?: string | null;
 }
@@ -106,7 +108,7 @@ export default async function AutoresPage() {
           {authors.map((author, index) => {
             const authorId = author?.id || `auth-${index}`;
             const name = author?.name || 'Autor';
-            const role = author?.role || 'Colaborador';
+            const role = formatAuthorRole(author?.role || 'Colaborador', author?.gender);
             const bio = author?.bio || '';
             const slug = resolveAuthorSlug(author, name);
             const avatarUrl =

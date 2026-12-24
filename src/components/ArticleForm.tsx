@@ -34,6 +34,7 @@ import {
   getPublicationTypeLabel,
   isEditorialPublication,
 } from '@/lib/publicationType';
+import { formatAuthorRole } from '@/lib/formatRole';
 
 const CATEGORIES: ArticleCategory[] = [
   'EDITORIAL',
@@ -431,7 +432,7 @@ export default function ArticleForm({ initialArticle, mode }: ArticleFormProps) 
                 ) : (
                   authors.map((a) => (
                     <option key={a.id} value={a.id}>
-                      {a.name} ({a.role})
+                      {a.name} ({formatAuthorRole(a.role, a.gender)})
                     </option>
                   ))
                 )}
@@ -451,7 +452,7 @@ export default function ArticleForm({ initialArticle, mode }: ArticleFormProps) 
                 <option value="">NENHUM (ARTIGO ORIGINAL)</option>
                 {authors.map((a) => (
                   <option key={a.id} value={a.id}>
-                    {a.name} ({a.role})
+                    {a.name} ({formatAuthorRole(a.role, a.gender)})
                   </option>
                 ))}
               </select>

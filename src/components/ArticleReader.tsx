@@ -14,6 +14,10 @@ import {
   isEditorialPublication,
 } from '@/lib/publicationType';
 import { getAuthorProfileHref } from '@/lib/authorMatching';
+import {
+  formatAuthorRole,
+  formatAboutAuthorHeading,
+} from '@/lib/formatRole';
 
 
 
@@ -245,7 +249,11 @@ export default function ArticleReader({ article, relatedArticles = [] }: Article
         {/* Informações detalhadas de autoria e tradução */}
         <div className="bg-neutral-100 border border-rev-black p-4 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 text-xs font-mono">
           <div>
-            <span className="text-[10px] uppercase text-neutral-500 block mb-1.5">AUTOR(A):</span>
+            <span className="text-[10px] uppercase text-neutral-500 block mb-1.5">
+              {article.author?.gender
+                ? `${formatAuthorRole('AUTOR', article.author.gender).toUpperCase()}:`
+                : 'AUTOR(A):'}
+            </span>
             <Link
               href={authorHref}
               className="inline-flex items-center gap-2.5 group/meta-author"
@@ -261,7 +269,10 @@ export default function ArticleReader({ article, relatedArticles = [] }: Article
                   {article.author?.name || 'Conselho Editorial'}
                 </span>
                 <span className="text-[10px] text-neutral-500 block mt-0.5">
-                  {article.author?.role || 'Direção Política e Editorial'}
+                  {formatAuthorRole(
+                    article.author?.role || 'Direção Política e Editorial',
+                    article.author?.gender
+                  )}
                 </span>
               </div>
             </Link>
@@ -269,7 +280,11 @@ export default function ArticleReader({ article, relatedArticles = [] }: Article
 
           {article.translator && (
             <div>
-              <span className="text-[10px] uppercase text-neutral-500 block mb-1.5">TRADUTOR(A):</span>
+              <span className="text-[10px] uppercase text-neutral-500 block mb-1.5">
+                {article.translator.gender
+                  ? `${formatAuthorRole('TRADUTOR', article.translator.gender).toUpperCase()}:`
+                  : 'TRADUTOR(A):'}
+              </span>
               <Link
                 href={translatorHref}
                 className="inline-flex items-center gap-2.5 group/meta-translator"
@@ -285,7 +300,10 @@ export default function ArticleReader({ article, relatedArticles = [] }: Article
                     {article.translator.name}
                   </span>
                   <span className="text-[10px] text-neutral-500 block mt-0.5">
-                    {article.translator.role}
+                    {formatAuthorRole(
+                      article.translator.role || 'Tradutor',
+                      article.translator.gender
+                    )}
                   </span>
                 </div>
               </Link>
@@ -384,7 +402,7 @@ export default function ArticleReader({ article, relatedArticles = [] }: Article
 
                 <div className="flex-1 text-center sm:text-left">
                   <span className="text-[10px] font-mono uppercase text-rev-red font-bold">
-                    SOBRE O AUTOR / AUTORA
+                    {formatAboutAuthorHeading(article.author.gender)}
                   </span>
                   <h4 className="font-display font-black text-lg uppercase text-rev-black">
                     <Link
@@ -394,7 +412,12 @@ export default function ArticleReader({ article, relatedArticles = [] }: Article
                       {article.author.name}
                     </Link>
                   </h4>
-                  <p className="text-xs text-neutral-600 font-mono mt-1 leading-relaxed">
+                  {article.author.role && (
+                    <span className="block text-[11px] font-mono text-neutral-500 mt-0.5">
+                      {formatAuthorRole(article.author.role, article.author.gender)}
+                    </span>
+                  )}
+                  <p className="text-xs text-neutral-600 font-mono mt-1.5 leading-relaxed">
                     {article.author.bio}
                   </p>
                   <Link
@@ -421,7 +444,9 @@ export default function ArticleReader({ article, relatedArticles = [] }: Article
 
                 <div className="flex-1 text-center sm:text-left">
                   <span className="text-[10px] font-mono uppercase text-neutral-600 font-bold">
-                    TRADUÇÃO & EDIÇÃO CRÍTICA
+                    {article.translator.gender
+                      ? `${formatAuthorRole('TRADUTOR', article.translator.gender).toUpperCase()} • TRADUÇÃO & EDIÇÃO CRÍTICA`
+                      : 'TRADUÇÃO & EDIÇÃO CRÍTICA'}
                   </span>
                   <h4 className="font-display font-black text-base uppercase text-rev-black">
                     <Link
@@ -431,9 +456,17 @@ export default function ArticleReader({ article, relatedArticles = [] }: Article
                       {article.translator.name}
                     </Link>
                   </h4>
-                  <p className="text-xs text-neutral-600 font-mono mt-1 leading-relaxed">
-                    {article.translator.bio || article.translator.role}
-                  </p>
+                  <span className="block text-[11px] font-mono text-neutral-500 mt-0.5">
+                    {formatAuthorRole(
+                      article.translator.role || 'Tradutor',
+                      article.translator.gender
+                    )}
+                  </span>
+                  {article.translator.bio && (
+                    <p className="text-xs text-neutral-600 font-mono mt-1.5 leading-relaxed">
+                      {article.translator.bio}
+                    </p>
+                  )}
                   <Link
                     href={translatorHref}
                     className="inline-block mt-2 text-xs font-mono font-bold text-rev-black hover:text-rev-red hover:underline"

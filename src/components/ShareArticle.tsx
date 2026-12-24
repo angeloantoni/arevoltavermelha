@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import { Share2, MessageCircle, Copy, Check, Download, Sparkles } from 'lucide-react';
 import { Article } from '@/lib/types';
+import { formatAuthorRole } from '@/lib/formatRole';
 
 interface ShareArticleProps {
   article: Article;
@@ -707,12 +708,17 @@ export default function ShareArticle({ article, imageUrl }: ShareArticleProps) {
     ctx.fillStyle = '#111111';
 
     const authorName = (article.author?.name || 'CONSELHO EDITORIAL').toUpperCase();
+    const authorLabel = formatAuthorRole('AUTOR', article.author?.gender).toUpperCase();
     const pubDate = new Date(article.published_at);
     const dateFormatted = pubDate
       .toLocaleDateString('pt-BR', { day: '2-digit', month: 'long', year: 'numeric' })
       .toUpperCase();
 
-    ctx.fillText(`AUTOR: ${authorName.length > 22 ? authorName.slice(0, 20) + '...' : authorName}`, metaX, bottomBlockY + 50);
+    ctx.fillText(
+      `${authorLabel}: ${authorName.length > 22 ? authorName.slice(0, 20) + '...' : authorName}`,
+      metaX,
+      bottomBlockY + 50
+    );
     ctx.fillText(`DATA: ${dateFormatted}`, metaX, bottomBlockY + 74);
     ctx.fillText(`LEITURA: ${article.reading_time_minutes} MIN`, metaX, bottomBlockY + 98);
 

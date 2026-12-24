@@ -9,11 +9,18 @@ export type PublicationType =
   | 'ARTIGO EDITORIAL'
   | 'ARTIGO DE OPINIÃO';
 
+export type AuthorGender =
+  | 'masculino'
+  | 'feminino'
+  | 'nao_binario'
+  | 'institucional';
+
 export interface Author {
   id: string;
   name: string;
   slug: string;
   role: string;
+  gender?: AuthorGender | string | null;
   bio: string;
   avatar_url?: string | null;
   articles_count?: number;

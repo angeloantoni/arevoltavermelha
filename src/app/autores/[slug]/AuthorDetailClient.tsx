@@ -11,6 +11,7 @@ import {
   getPublicationTypeLabel,
   isEditorialPublication,
 } from '@/lib/publicationType';
+import { formatAuthorRole } from '@/lib/formatRole';
 
 interface AuthorDetailClientProps {
   initialAuthor?: Author;
@@ -118,7 +119,7 @@ export default function AuthorDetailClient({
           <div className="md:col-span-8 flex flex-col justify-between">
             <div>
               <span className="bg-rev-red text-white text-[10px] font-mono font-bold uppercase px-2.5 py-1 border border-rev-black">
-                {author.role}
+                {formatAuthorRole(author.role || 'Colaborador', author.gender)}
               </span>
               <h1 className="font-display font-black text-3xl sm:text-5xl uppercase tracking-tight text-rev-black mt-3">
                 {author.name}

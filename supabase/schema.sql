@@ -10,10 +10,14 @@ CREATE TABLE IF NOT EXISTS authors (
   name TEXT NOT NULL,
   slug TEXT UNIQUE NOT NULL,
   role TEXT NOT NULL,
+  gender TEXT DEFAULT 'masculino',
   bio TEXT,
   avatar_url TEXT,
   created_at TIMESTAMPTZ DEFAULT NOW()
 );
+
+-- Garantir coluna gender em bancos já existentes
+ALTER TABLE authors ADD COLUMN IF NOT EXISTS gender TEXT DEFAULT 'masculino';
 
 -- Tabela de Artigos, Ensaios e Traduções
 CREATE TABLE IF NOT EXISTS articles (

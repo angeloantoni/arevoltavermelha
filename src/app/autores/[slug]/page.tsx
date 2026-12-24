@@ -22,6 +22,7 @@ const DEFAULT_CONSELHO_EDITORIAL: Author = {
   name: 'Conselho Editorial',
   slug: 'conselho-editorial',
   role: 'Direção Política e Editorial',
+  gender: 'institucional',
   bio: 'Órgão de direção política e teórica da revista A Revolta Vermelha.',
   avatar_url: '/logo.webp',
 };
