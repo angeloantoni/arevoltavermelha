@@ -656,12 +656,53 @@ export default function ArticleForm({ initialArticle, mode }: ArticleFormProps) 
 
                     <button
                       type="button"
-                      onClick={() => insertFormatting('\n> "', '"\n', 'Citação teórica ou histórica')}
+                      onClick={() => insertFormatting('\n> ', '\n', 'Texto da citação direta')}
                       className="btn-brutalist !py-1 !px-2 !text-xs font-mono font-bold inline-flex items-center gap-1 cursor-pointer"
-                      title="Citação em bloco (> citação)"
+                      title="Citação direta padrão (> texto)"
                     >
                       <Quote className="w-3 h-3" />
-                      <span>QUOTE</span>
+                      <span>CITAÇÃO</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() =>
+                        insertFormatting('\n> [!NOTA]\n> ', '\n', 'Contextualização da redação.')
+                      }
+                      className="btn-brutalist !py-1 !px-2 !text-xs font-mono font-bold inline-flex items-center gap-1 cursor-pointer"
+                      title="Nota editorial (> [!NOTA])"
+                    >
+                      <span>NOTA</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() =>
+                        insertFormatting(
+                          '\n> [!DESTAQUE]\n> ',
+                          '\n',
+                          'Frase marcante em destaque no texto.'
+                        )
+                      }
+                      className="btn-brutalist !py-1 !px-2 !text-xs font-mono font-bold inline-flex items-center gap-1 cursor-pointer"
+                      title="Destaque / Pull Quote (> [!DESTAQUE])"
+                    >
+                      <span>DESTAQUE</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() =>
+                        insertFormatting(
+                          '\n> [!CAIXA-ALTA]\n> ',
+                          '\n',
+                          'Trecho de impacto editorial em caixa alta.'
+                        )
+                      }
+                      className="btn-brutalist !py-1 !px-2 !text-xs font-mono font-bold inline-flex items-center gap-1 cursor-pointer"
+                      title="Destaque em Caixa Alta (> [!CAIXA-ALTA])"
+                    >
+                      <span>CAIXA-ALTA</span>
                     </button>
 
                     <button
@@ -694,15 +735,27 @@ export default function ArticleForm({ initialArticle, mode }: ArticleFormProps) 
                     className="w-full p-3 font-mono text-xs focus:outline-none focus:ring-2 focus:ring-rev-red leading-relaxed border border-rev-black bg-white"
                   />
 
-                  {/* Dica discreta sobre links e formatação */}
-                  <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-neutral-500 pt-1">
-                    <span className="flex items-center gap-1.5">
-                      <span className="w-1.5 h-1.5 bg-rev-red inline-block shrink-0" />
-                      <span>
-                        Dica editorial: links em Markdown <code className="text-rev-black font-bold">[texto](https://...)</code> ou URLs diretas (<code className="text-rev-black font-bold">https://...</code>) são renderizados automaticamente como links clicáveis e estilizados na leitura.
+                  {/* Dica discreta sobre links, citações e blocos editoriais */}
+                  <div className="flex flex-col gap-1.5 text-[11px] font-mono text-neutral-500 pt-1">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="flex items-center gap-1.5">
+                        <span className="w-1.5 h-1.5 bg-rev-red inline-block shrink-0" />
+                        <span>
+                          Links: use <code className="text-rev-black font-bold">[texto](https://...)</code> ou cole a URL direta (<code className="text-rev-black font-bold">https://...</code>).
+                        </span>
                       </span>
-                    </span>
-                    <span className="shrink-0 font-bold text-neutral-400">MARKDOWN ATIVO</span>
+                      <span className="shrink-0 font-bold text-neutral-400">MARKDOWN ATIVO</span>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 pl-3 text-[10px] text-neutral-500">
+                      <span>Blocos com <code className="text-rev-black font-bold">&gt;</code>:</span>
+                      <span><code className="text-rev-black font-bold">&gt;</code> citação limpa</span>
+                      <span>•</span>
+                      <span><code className="text-rev-black font-bold">&gt; [!NOTA]</code> nota editorial</span>
+                      <span>•</span>
+                      <span><code className="text-rev-black font-bold">&gt; [!DESTAQUE]</code> pull quote</span>
+                      <span>•</span>
+                      <span><code className="text-rev-black font-bold">&gt; [!CAIXA-ALTA]</code> impacto em maiúsculas</span>
+                    </div>
                   </div>
                 </div>
               ) : (

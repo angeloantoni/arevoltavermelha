@@ -26,8 +26,9 @@ export function calculateReadingTime(content: string): {
   // Remove cabeçalhos Markdown (# ... ######)
   clean = clean.replace(/^#{1,6}\s+/gm, '');
 
-  // Remove blockquotes (>)
-  clean = clean.replace(/^>\s+/gm, '');
+  // Remove blockquotes (>) e tags de callout ([!NOTA], [!DESTAQUE], [!CAIXA-ALTA], [!IMPACTO])
+  clean = clean.replace(/^>\s?/gm, '');
+  clean = clean.replace(/^\[!\s*(?:NOTA(?:\s+EDITORIAL)?|DESTAQUE|PULLQUOTE|CAIXA[-\s_]?ALTA|IMPACTO)\s*\]/gim, '');
 
   // Remove formatações de negrito e itálico (***, **, *, ___, __, _)
   clean = clean.replace(/(\*{1,3}|_{1,3})(.*?)\1/g, '$2');
