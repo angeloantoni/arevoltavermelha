@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname } from 'next/navigation';
@@ -12,7 +12,12 @@ export default function Navbar() {
   const [isHeaderVisible, setIsHeaderVisible] = useState(true);
   const [isScrolled, setIsScrolled] = useState(false);
   const lastScrollY = useRef(0);
+  const drawerRef = useRef<HTMLDivElement>(null);
   const pathname = usePathname();
+
+  const closeMenu = useCallback(() => {
+    setIsMenuOpen(false);
+  }, []);
 
   useEffect(() => {
     setIsMenuOpen(false);
@@ -66,17 +71,27 @@ export default function Navbar() {
   useEffect(() => {
     if (!isMenuOpen) return;
 
+    // Garante foco dentro do overlay para captura imediata de teclado
+    drawerRef.current?.focus();
+
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        setIsMenuOpen(false);
+      if (
+        event.key === 'Escape' ||
+        event.key === 'Esc' ||
+        event.code === 'Escape' ||
+        event.keyCode === 27
+      ) {
+        event.preventDefault();
+        event.stopPropagation();
+        closeMenu();
       }
     };
 
-    window.addEventListener('keydown', handleKeyDown);
+    document.addEventListener('keydown', handleKeyDown, { capture: true });
     return () => {
-      window.removeEventListener('keydown', handleKeyDown);
+      document.removeEventListener('keydown', handleKeyDown, { capture: true });
     };
-  }, [isMenuOpen]);
+  }, [isMenuOpen, closeMenu]);
 
   const navLinks = [
     { label: 'INÍCIO', href: '/' },
@@ -220,10 +235,24 @@ export default function Navbar() {
 
       {/* DRAWER OVERLAY FULLSCREEN */}
       {isMenuOpen && (
-        <div className="fixed inset-0 z-50 bg-rev-white flex flex-col justify-between overflow-y-auto animate-in fade-in duration-200">
+        <div
+          ref={drawerRef}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Menu de navegação"
+          tabIndex={-1}
+          onKeyDown={(e) => {
+            if (e.key === 'Escape' || e.key === 'Esc') {
+              e.preventDefault();
+              e.stopPropagation();
+              closeMenu();
+            }
+          }}
+          className="fixed inset-0 z-50 bg-rev-white flex flex-col justify-between overflow-y-auto animate-in fade-in duration-200 focus:outline-none"
+        >
           {/* Top Bar do Drawer */}
           <div className="border-b border-rev-black max-w-[1400px] w-full mx-auto px-6 py-4 flex items-center justify-between">
-            <Link href="/" onClick={() => setIsMenuOpen(false)} className="flex items-center gap-3">
+            <Link href="/" onClick={closeMenu} className="flex items-center gap-3">
               <div className="relative flex items-center">
                 <Image
                   src="/logo_horizontal.webp"
@@ -236,7 +265,8 @@ export default function Navbar() {
             </Link>
 
             <button
-              onClick={() => setIsMenuOpen(false)}
+              type="button"
+              onClick={closeMenu}
               className="btn-brutalist flex items-center gap-2 text-sm !bg-rev-black !text-white hover:!bg-rev-red"
             >
               <X className="w-5 h-5" />
@@ -255,6 +285,7 @@ export default function Navbar() {
                 <Link
                   key={link.href + idx}
                   href={link.href}
+                  onClick={closeMenu}
                   className={`group flex items-center justify-between text-xl sm:text-2xl md:text-3xl font-display font-black uppercase tracking-tight py-2 border-b border-neutral-200 hover:border-rev-red hover:text-rev-red hover:pl-3 transition-all ${
                     link.highlight ? 'text-rev-red' : 'text-rev-black'
                   }`}
