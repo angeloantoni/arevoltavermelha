@@ -9,6 +9,11 @@ import CiteButton from '@/components/CiteButton';
 import ShareArticle from '@/components/ShareArticle';
 import MarkdownRenderer from '@/components/MarkdownRenderer';
 import AuthorAvatar from '@/components/AuthorAvatar';
+import {
+  getPublicationTypeLabel,
+  isEditorialPublication,
+} from '@/lib/publicationType';
+import { getAuthorProfileHref } from '@/lib/authorMatching';
 
 
 
@@ -29,6 +34,19 @@ export default function ArticleReader({ article, relatedArticles = [] }: Article
     article.image ||
     ''
   ).trim();
+
+  const isEditorial = isEditorialPublication(article.publication_type, article.category);
+  const publicationBadgeLabel = getPublicationTypeLabel(
+    article.publication_type,
+    article.category
+  );
+  const authorHref = getAuthorProfileHref(
+    article.author,
+    article.author?.name || 'Conselho Editorial'
+  );
+  const translatorHref = article.translator
+    ? getAuthorProfileHref(article.translator, article.translator.name)
+    : '';
 
   const increaseFont = () => setFontSize((prev) => Math.min(prev + 1, 22));
   const decreaseFont = () => setFontSize((prev) => Math.max(prev - 1, 14));
@@ -90,25 +108,28 @@ export default function ArticleReader({ article, relatedArticles = [] }: Article
       </div>
 
       {/* Barra de Ferramentas / Controles de Leitura Fixável */}
-      <div className="sticky top-[72px] z-30 bg-rev-white/95 backdrop-blur-sm border-b border-rev-black py-2.5 px-4 sm:px-6 print:hidden">
+      <div className="sticky top-0 z-30 bg-rev-white/95 backdrop-blur-sm border-b border-rev-black py-2.5 px-4 sm:px-6 print:hidden">
         <div className="max-w-[1400px] mx-auto flex flex-wrap items-center justify-between gap-3 text-xs font-mono">
           {/* Breadcrumb Técnico */}
           <div className="flex items-center gap-2 overflow-x-auto text-[11px] text-rev-muted">
             <span
               className={`px-2 py-0.5 font-bold uppercase text-white ${
-                article.publication_type === 'ARTIGO EDITORIAL' ? 'bg-rev-red' : 'bg-rev-black'
+                isEditorial ? 'bg-rev-red' : 'bg-rev-black'
               }`}
             >
-              {article.publication_type}
+              {publicationBadgeLabel}
             </span>
             <span>•</span>
             <span className="font-bold text-rev-black uppercase">
               {article.category}
             </span>
             <span>•</span>
-            <span className="font-bold text-neutral-700 uppercase">
-              {article.author?.name || 'EDITORIAL'}
-            </span>
+            <Link
+              href={authorHref}
+              className="font-bold text-neutral-700 hover:text-rev-red uppercase transition-colors hover:underline underline-offset-2"
+            >
+              {article.author?.name || 'CONSELHO EDITORIAL'}
+            </Link>
             {article.original_year && (
               <>
                 <span>•</span>
@@ -224,34 +245,50 @@ export default function ArticleReader({ article, relatedArticles = [] }: Article
         {/* Informações detalhadas de autoria e tradução */}
         <div className="bg-neutral-100 border border-rev-black p-4 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 text-xs font-mono">
           <div>
-            <span className="text-[10px] uppercase text-neutral-500 block">AUTOR(A):</span>
-            {article.author ? (
-              <Link
-                href={`/autores/${article.author.slug}`}
-                className="font-bold text-rev-black hover:text-rev-red underline underline-offset-2"
-              >
-                {article.author.name}
-              </Link>
-            ) : (
-              <span className="font-bold text-rev-black">CONSELHO EDITORIAL</span>
-            )}
-            <span className="text-[10px] text-neutral-500 block mt-0.5">
-              {article.author?.role || 'Comitê Central'}
-            </span>
+            <span className="text-[10px] uppercase text-neutral-500 block mb-1.5">AUTOR(A):</span>
+            <Link
+              href={authorHref}
+              className="inline-flex items-center gap-2.5 group/meta-author"
+            >
+              <AuthorAvatar
+                name={article.author?.name || 'Conselho Editorial'}
+                avatarUrl={article.author?.avatar_url}
+                size="custom"
+                className="w-9 h-9 border border-rev-black group-hover/meta-author:border-rev-red transition-colors text-[10px]"
+              />
+              <div className="min-w-0">
+                <span className="font-bold text-rev-black group-hover/meta-author:text-rev-red underline underline-offset-2 block transition-colors">
+                  {article.author?.name || 'Conselho Editorial'}
+                </span>
+                <span className="text-[10px] text-neutral-500 block mt-0.5">
+                  {article.author?.role || 'Direção Política e Editorial'}
+                </span>
+              </div>
+            </Link>
           </div>
 
           {article.translator && (
             <div>
-              <span className="text-[10px] uppercase text-neutral-500 block">TRADUTOR(A):</span>
+              <span className="text-[10px] uppercase text-neutral-500 block mb-1.5">TRADUTOR(A):</span>
               <Link
-                href={`/autores/${article.translator.slug}`}
-                className="font-bold text-rev-black hover:text-rev-red underline underline-offset-2"
+                href={translatorHref}
+                className="inline-flex items-center gap-2.5 group/meta-translator"
               >
-                {article.translator.name}
+                <AuthorAvatar
+                  name={article.translator.name}
+                  avatarUrl={article.translator.avatar_url}
+                  size="custom"
+                  className="w-9 h-9 border border-rev-black group-hover/meta-translator:border-rev-red transition-colors text-[10px]"
+                />
+                <div className="min-w-0">
+                  <span className="font-bold text-rev-black group-hover/meta-translator:text-rev-red underline underline-offset-2 block transition-colors">
+                    {article.translator.name}
+                  </span>
+                  <span className="text-[10px] text-neutral-500 block mt-0.5">
+                    {article.translator.role}
+                  </span>
+                </div>
               </Link>
-              <span className="text-[10px] text-neutral-500 block mt-0.5">
-                {article.translator.role}
-              </span>
             </div>
           )}
 
@@ -263,15 +300,15 @@ export default function ArticleReader({ article, relatedArticles = [] }: Article
           )}
 
           <div>
-            <span className="text-[10px] uppercase text-neutral-500 block">NATUREZA DO TEXTO:</span>
+            <span className="text-[10px] uppercase text-neutral-500 block mb-1">SELO EDITORIAL:</span>
             <span
               className={`px-2 py-0.5 text-[10px] font-bold uppercase inline-block border border-rev-black ${
-                article.publication_type === 'ARTIGO EDITORIAL'
+                isEditorial
                   ? 'bg-rev-red text-white'
                   : 'bg-white text-rev-black'
               }`}
             >
-              {article.publication_type}
+              {publicationBadgeLabel}
             </span>
           </div>
         </div>
@@ -336,25 +373,32 @@ export default function ArticleReader({ article, relatedArticles = [] }: Article
             {/* Ficha do Autor ao Final do Artigo */}
             {article.author && (
               <div className="mt-12 p-6 border-2 border-rev-black bg-neutral-100 flex flex-col sm:flex-row items-center sm:items-start gap-4">
-                <AuthorAvatar
-                  name={article.author.name}
-                  avatarUrl={article.author.avatar_url}
-                  size="xl"
-                  className="w-20 h-20"
-                />
+                <Link href={authorHref} className="shrink-0 group/footer-author">
+                  <AuthorAvatar
+                    name={article.author.name}
+                    avatarUrl={article.author.avatar_url}
+                    size="xl"
+                    className="w-20 h-20 group-hover/footer-author:border-rev-red transition-colors"
+                  />
+                </Link>
 
                 <div className="flex-1 text-center sm:text-left">
                   <span className="text-[10px] font-mono uppercase text-rev-red font-bold">
                     SOBRE O AUTOR / AUTORA
                   </span>
                   <h4 className="font-display font-black text-lg uppercase text-rev-black">
-                    {article.author.name}
+                    <Link
+                      href={authorHref}
+                      className="hover:text-rev-red transition-colors"
+                    >
+                      {article.author.name}
+                    </Link>
                   </h4>
                   <p className="text-xs text-neutral-600 font-mono mt-1 leading-relaxed">
                     {article.author.bio}
                   </p>
                   <Link
-                    href={`/autores/${article.author.slug}`}
+                    href={authorHref}
                     className="inline-block mt-3 text-xs font-mono font-bold text-rev-red hover:underline"
                   >
                     VER TODOS OS TEXTOS DE {article.author.name.toUpperCase()} →
@@ -366,25 +410,32 @@ export default function ArticleReader({ article, relatedArticles = [] }: Article
             {/* Ficha do Tradutor ao Final do Artigo (se houver) */}
             {article.translator && (
               <div className="mt-4 p-6 border-2 border-rev-black bg-neutral-50 flex flex-col sm:flex-row items-center sm:items-start gap-4">
-                <AuthorAvatar
-                  name={article.translator.name}
-                  avatarUrl={article.translator.avatar_url}
-                  size="lg"
-                  className="w-16 h-16"
-                />
+                <Link href={translatorHref} className="shrink-0 group/footer-translator">
+                  <AuthorAvatar
+                    name={article.translator.name}
+                    avatarUrl={article.translator.avatar_url}
+                    size="lg"
+                    className="w-16 h-16 group-hover/footer-translator:border-rev-red transition-colors"
+                  />
+                </Link>
 
                 <div className="flex-1 text-center sm:text-left">
                   <span className="text-[10px] font-mono uppercase text-neutral-600 font-bold">
                     TRADUÇÃO & EDIÇÃO CRÍTICA
                   </span>
                   <h4 className="font-display font-black text-base uppercase text-rev-black">
-                    {article.translator.name}
+                    <Link
+                      href={translatorHref}
+                      className="hover:text-rev-red transition-colors"
+                    >
+                      {article.translator.name}
+                    </Link>
                   </h4>
                   <p className="text-xs text-neutral-600 font-mono mt-1 leading-relaxed">
                     {article.translator.bio || article.translator.role}
                   </p>
                   <Link
-                    href={`/autores/${article.translator.slug}`}
+                    href={translatorHref}
                     className="inline-block mt-2 text-xs font-mono font-bold text-rev-black hover:text-rev-red hover:underline"
                   >
                     VER TODOS OS TEXTOS DE {article.translator.name.toUpperCase()} →

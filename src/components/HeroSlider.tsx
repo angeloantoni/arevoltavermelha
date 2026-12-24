@@ -5,6 +5,11 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { ChevronLeft, ChevronRight, ArrowRight, Clock } from 'lucide-react';
 import { Article } from '@/lib/types';
+import {
+  getPublicationTypeLabel,
+  isEditorialPublication,
+} from '@/lib/publicationType';
+import { getAuthorProfileHref } from '@/lib/authorMatching';
 
 interface HeroSliderProps {
   articles: Article[];
@@ -32,6 +37,18 @@ export default function HeroSlider({ articles }: HeroSliderProps) {
   if (!articles || articles.length === 0) return null;
 
   const current = articles[currentIndex];
+  const isCurrentEditorial = isEditorialPublication(
+    current.publication_type,
+    current.category
+  );
+  const currentBadgeLabel = getPublicationTypeLabel(
+    current.publication_type,
+    current.category
+  );
+  const currentAuthorHref = getAuthorProfileHref(
+    current.author,
+    current.author?.name || 'Conselho Editorial'
+  );
 
   return (
     <section className="relative w-full h-[78vh] min-h-[520px] max-h-[760px] bg-rev-black overflow-hidden border-b border-rev-black text-white">
@@ -64,12 +81,12 @@ export default function HeroSlider({ articles }: HeroSliderProps) {
           <div className="flex flex-wrap items-center gap-2">
             <span
               className={`text-[11px] sm:text-xs font-mono font-bold uppercase tracking-wider px-3 py-1 border border-rev-black ${
-                current.publication_type === 'ARTIGO EDITORIAL'
+                isCurrentEditorial
                   ? 'bg-rev-red text-white'
                   : 'bg-white text-rev-black'
               }`}
             >
-              [{current.publication_type}]
+              [{currentBadgeLabel}]
             </span>
 
             <span className="bg-rev-black text-white text-[11px] sm:text-xs font-mono uppercase tracking-wider px-3 py-1 border border-white/40">
@@ -111,9 +128,12 @@ export default function HeroSlider({ articles }: HeroSliderProps) {
 
             <div className="text-xs font-mono text-neutral-300">
               <span>POR: </span>
-              <strong className="text-white uppercase">
+              <Link
+                href={currentAuthorHref}
+                className="text-white uppercase font-bold hover:text-rev-red hover:underline underline-offset-4 transition-colors"
+              >
                 {current.author?.name || 'CONSELHO EDITORIAL'}
-              </strong>
+              </Link>
             </div>
           </div>
         </div>

@@ -198,11 +198,11 @@ export default function AdminExpedientePage() {
                 </div>
               </div>
 
-              {/* Seção 3: Edição de Artigos de Opinião */}
+              {/* Seção 3: Edição de Opinião */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="space-y-1">
                   <label className="text-xs font-bold uppercase text-rev-black block">
-                    EDIÇÃO DE ARTIGOS DE OPINIÃO*:
+                    EDIÇÃO DE OPINIÃO*:
                   </label>
                   <input
                     type="text"

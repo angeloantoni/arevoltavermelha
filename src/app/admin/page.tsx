@@ -4,6 +4,7 @@ import { getAllArticles } from '@/lib/serverArticles';
 import { Plus, CheckCircle, FileText, Users, BookOpen } from 'lucide-react';
 import LogoutButton from './LogoutButton';
 import AdminArticlesTable from '@/components/AdminArticlesTable';
+import { isEditorialPublication } from '@/lib/publicationType';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
@@ -96,9 +97,9 @@ export default async function AdminDashboardPage() {
             </span>
           </div>
           <div className="border border-rev-black p-4 bg-white shadow-[2px_2px_0px_#111111]">
-            <span className="text-[10px] font-mono text-neutral-500 uppercase block">ARTIGOS EDITORIAIS (ML)</span>
+            <span className="text-[10px] font-mono text-neutral-500 uppercase block">TEXTOS EDITORIAIS</span>
             <span className="font-display font-black text-3xl text-rev-black">
-              {articles.filter((a) => a.publication_type === 'ARTIGO EDITORIAL').length}
+              {articles.filter((a) => isEditorialPublication(a.publication_type, a.category)).length}
             </span>
           </div>
         </div>

@@ -3,19 +3,21 @@ import Link from 'next/link';
 import { Users, BookOpen, ArrowRight } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import AuthorAvatarImage from '@/components/AuthorAvatarImage';
+import {
+  doesArticleBelongToAuthor,
+  resolveAuthorSlug,
+  ArticleLike,
+} from '@/lib/authorMatching';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
 
 export const metadata = {
   title: 'Autores & Tradutores — A Revolta Vermelha',
-  description: 'Quadro de articulistas, pesquisadores históricos, tradutores e militantes da revista A Revolta Vermelha.',
+  description:
+    'Quadro de articulistas, pesquisadores históricos, tradutores e militantes da revista A Revolta Vermelha.',
 };
 
-/**
- * Fallback seguro para Conselho Editorial caso a conexão com o banco
- * falhe ou o banco esteja temporariamente inacessível.
- */
 const DEFAULT_FALLBACK_AUTHORS = [
   {
     id: '00000000-0000-0000-0000-000000000001',
@@ -27,9 +29,6 @@ const DEFAULT_FALLBACK_AUTHORS = [
   },
 ];
 
-/**
- * Extrai as iniciais do autor de forma 100% blindada contra campos nulos ou indefinidos.
- */
 function getSafeInitials(name?: string | null): string {
   if (!name || typeof name !== 'string') return 'RV';
   const clean = name.trim().replace(/^Dra?\.\s+/i, '');
@@ -48,20 +47,11 @@ interface AuthorRecord {
   avatar_url?: string | null;
 }
 
-interface ArticleRecord {
-  id?: string | null;
-  title?: string | null;
-  slug?: string | null;
-  author_id?: string | null;
-  translator_id?: string | null;
-  published?: boolean | null;
-}
-
 export default async function AutoresPage() {
   let authors: AuthorRecord[] = [];
-  let articles: ArticleRecord[] = [];
+  let articles: ArticleLike[] = [];
 
-  // 1. Consulta resiliente ao Supabase com try/catch e cliente público anônimo
+  // Consulta pública resiliente (apenas SELECT, sem joins ou colunas inexistentes)
   try {
     if (supabase) {
       const [authorsResult, articlesResult] = await Promise.all([
@@ -71,7 +61,7 @@ export default async function AutoresPage() {
           .order('name', { ascending: true }),
         supabase
           .from('articles')
-          .select('id, title, slug, author_id, translator_id, published'),
+          .select('*'),
       ]);
 
       if (!authorsResult.error && Array.isArray(authorsResult.data)) {
@@ -81,7 +71,7 @@ export default async function AutoresPage() {
       }
 
       if (!articlesResult.error && Array.isArray(articlesResult.data)) {
-        articles = articlesResult.data;
+        articles = articlesResult.data as ArticleLike[];
       } else if (articlesResult.error) {
         console.warn('Aviso: Erro ao listar artigos do Supabase:', articlesResult.error.message);
       }
@@ -90,7 +80,6 @@ export default async function AutoresPage() {
     console.error('Falha de rede ou consulta ao carregar dados em /autores:', error);
   }
 
-  // Fallback seguro caso a lista venha vazia do banco
   if (!authors || authors.length === 0) {
     authors = DEFAULT_FALLBACK_AUTHORS;
   }
@@ -112,33 +101,33 @@ export default async function AutoresPage() {
           </p>
         </div>
 
-        {/* Grid Modular dos Autores Dinâmico */}
+        {/* Grid Modular dos Autores — Card inteiro clicável */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {authors.map((author, index) => {
             const authorId = author?.id || `auth-${index}`;
             const name = author?.name || 'Autor';
             const role = author?.role || 'Colaborador';
             const bio = author?.bio || '';
-            const slug = author?.slug || author?.id || `autor-${index}`;
-            const avatarUrl = typeof author?.avatar_url === 'string' ? author.avatar_url.trim() : '';
-            const isLogo = Boolean(avatarUrl && (avatarUrl.includes('logo') || avatarUrl === '/logo.webp'));
-
-            // Relacionamento em memória por author_id ou translator_id
-            const authorArticles = articles.filter(
-              (art) =>
-                art &&
-                author?.id &&
-                (art.author_id === author.id || art.translator_id === author.id)
+            const slug = resolveAuthorSlug(author, name);
+            const avatarUrl =
+              typeof author?.avatar_url === 'string' ? author.avatar_url.trim() : '';
+            const isLogo = Boolean(
+              avatarUrl && (avatarUrl.includes('logo') || avatarUrl === '/logo.webp')
             );
-            const articlesCount = authorArticles.length;
+
+            // Contagem real por author_id, translator_id ou fallback por nome/slug normalizado
+            const articlesCount = articles.filter((art) =>
+              doesArticleBelongToAuthor(art, author)
+            ).length;
 
             return (
-              <div
+              <Link
                 key={authorId}
-                className="border border-rev-black bg-white flex flex-col justify-between group hover:border-rev-red transition-all shadow-[4px_4px_0px_#111111]"
+                href={`/autores/${encodeURIComponent(slug)}`}
+                className="border border-rev-black bg-white flex flex-col justify-between group hover:border-rev-red hover:-translate-y-0.5 hover:shadow-[6px_6px_0px_#C81E1E] transition-all shadow-[4px_4px_0px_#111111] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rev-red"
               >
                 <div>
-                  {/* Foto do Autor em P&B delegada para Client Component sem onError no servidor */}
+                  {/* Foto do Autor em P&B (Client Component sem onError no servidor) */}
                   <div
                     className={`relative aspect-[4/3] w-full overflow-hidden border-b border-rev-black ${
                       isLogo ? 'bg-white p-4' : 'bg-neutral-900'
@@ -170,23 +159,21 @@ export default async function AutoresPage() {
                 </div>
 
                 {/* Rodapé do Card */}
-                <div className="p-6 pt-0 border-t border-neutral-100 flex items-center justify-between mt-4">
+                <div className="p-6 pt-4 border-t border-neutral-100 flex items-center justify-between mt-4">
                   <span className="text-[11px] font-mono text-rev-muted flex items-center gap-1.5">
                     <BookOpen className="w-3.5 h-3.5 text-rev-red" />
                     <span>
-                      {articlesCount} {articlesCount === 1 ? 'TEXTO PUBLICADO' : 'TEXTOS PUBLICADOS'}
+                      {articlesCount}{' '}
+                      {articlesCount === 1 ? 'TEXTO PUBLICADO' : 'TEXTOS PUBLICADOS'}
                     </span>
                   </span>
 
-                  <Link
-                    href={`/autores/${encodeURIComponent(slug)}`}
-                    className="inline-flex items-center gap-1 text-xs font-mono font-bold uppercase text-rev-black group-hover:text-rev-red transition-colors"
-                  >
+                  <span className="inline-flex items-center gap-1 text-xs font-mono font-bold uppercase text-rev-black group-hover:text-rev-red transition-colors">
                     <span>PERFIL</span>
-                    <ArrowRight className="w-4 h-4" />
-                  </Link>
+                    <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
+                  </span>
                 </div>
-              </div>
+              </Link>
             );
           })}
         </div>

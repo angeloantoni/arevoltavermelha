@@ -7,6 +7,10 @@ import { Author, Article } from '@/lib/types';
 import { getStoredAuthors } from '@/lib/authorStore';
 import { ArrowLeft, Clock, ArrowRight, BookOpen } from 'lucide-react';
 import { getAuthorInitials } from '@/components/AuthorAvatar';
+import {
+  getPublicationTypeLabel,
+  isEditorialPublication,
+} from '@/lib/publicationType';
 
 interface AuthorDetailClientProps {
   initialAuthor?: Author;
@@ -127,7 +131,8 @@ export default function AuthorDetailClient({
             <div className="pt-6 mt-6 border-t border-neutral-300 flex items-center gap-6 text-xs font-mono text-rev-muted">
               <span className="flex items-center gap-1.5 font-bold text-rev-black">
                 <BookOpen className="w-4 h-4 text-rev-red" />
-                {articles.length} TEXTOS NO ACERVO
+                {articles.length}{' '}
+                {articles.length === 1 ? 'TEXTO PUBLICADO' : 'TEXTOS PUBLICADOS'}
               </span>
               <span>•</span>
               <span>MARXISMO-LENINISMO • TEORIA & CRÍTICA</span>
@@ -156,12 +161,12 @@ export default function AuthorDetailClient({
                     <div className="flex items-center justify-between text-[10px] font-mono text-rev-muted mb-2">
                       <span
                         className={`px-2 py-0.5 font-bold uppercase text-[9px] border border-rev-black ${
-                          art.publication_type === 'ARTIGO EDITORIAL'
+                          isEditorialPublication(art.publication_type, art.category)
                             ? 'bg-rev-red text-white'
                             : 'bg-rev-black text-white'
                         }`}
                       >
-                        {art.publication_type}
+                        {getPublicationTypeLabel(art.publication_type, art.category)}
                       </span>
                       <span className="flex items-center gap-1 font-bold text-rev-black">
                         <Clock className="w-3 h-3 text-rev-red" />

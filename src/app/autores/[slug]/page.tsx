@@ -4,6 +4,9 @@ import type { Metadata } from 'next';
 import { supabase } from '@/lib/supabase';
 import AuthorDetailClient from './AuthorDetailClient';
 import { Author, Article } from '@/lib/types';
+import { CONSELHO_EDITORIAL_UUID, isValidUuid } from '@/lib/uuid';
+import { generateSlug } from '@/lib/slug';
+import { doesArticleBelongToAuthor, ArticleLike } from '@/lib/authorMatching';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
@@ -14,36 +17,106 @@ interface AuthorPageProps {
   }>;
 }
 
-export async function generateMetadata({ params }: AuthorPageProps): Promise<Metadata> {
-  const { slug } = await params;
-  let author: Author | null = null;
+const DEFAULT_CONSELHO_EDITORIAL: Author = {
+  id: CONSELHO_EDITORIAL_UUID,
+  name: 'Conselho Editorial',
+  slug: 'conselho-editorial',
+  role: 'Direção Política e Editorial',
+  bio: 'Órgão de direção política e teórica da revista A Revolta Vermelha.',
+  avatar_url: '/logo.webp',
+};
+
+/**
+ * Busca resiliente de autor por slug, UUID ou nome normalizado (apenas SELECT).
+ * Evita passar slugs de texto para colunas UUID no PostgreSQL (causa do erro 404/22P02).
+ */
+async function findAuthorByParam(rawParam: string): Promise<Author | null> {
+  let decoded = rawParam;
+  try {
+    decoded = decodeURIComponent(rawParam).trim();
+  } catch {
+    decoded = rawParam.trim();
+  }
+
+  const normalizedSlug = generateSlug(decoded);
 
   try {
     if (supabase) {
-      const { data } = await supabase
+      // 1. Busca exata por slug
+      const { data: bySlug, error: slugErr } = await supabase
         .from('authors')
         .select('*')
-        .or(`slug.eq.${slug},id.eq.${slug}`)
+        .eq('slug', decoded)
         .maybeSingle();
 
-      if (data) {
-        author = data as Author;
+      if (!slugErr && bySlug) {
+        return bySlug as Author;
+      }
+
+      // 2. Busca pelo slug normalizado (caso venha com acentos ou maiúsculas na URL)
+      if (normalizedSlug && normalizedSlug !== decoded) {
+        const { data: byNormSlug, error: normErr } = await supabase
+          .from('authors')
+          .select('*')
+          .eq('slug', normalizedSlug)
+          .maybeSingle();
+
+        if (!normErr && byNormSlug) {
+          return byNormSlug as Author;
+        }
+      }
+
+      // 3. Busca por UUID apenas quando o parâmetro é um UUID válido
+      if (isValidUuid(decoded)) {
+        const { data: byId, error: idErr } = await supabase
+          .from('authors')
+          .select('*')
+          .eq('id', decoded)
+          .maybeSingle();
+
+        if (!idErr && byId) {
+          return byId as Author;
+        }
+      }
+
+      // 4. Fallback seguro: lista autores e compara slug/nome normalizado em memória
+      const { data: allAuthors, error: allErr } = await supabase
+        .from('authors')
+        .select('*');
+
+      if (!allErr && Array.isArray(allAuthors)) {
+        const matched = allAuthors.find((a: any) => {
+          const aSlug = generateSlug(a?.slug || '');
+          const aNameSlug = generateSlug(a?.name || '');
+          return (
+            (aSlug && aSlug === normalizedSlug) ||
+            (aNameSlug && aNameSlug === normalizedSlug) ||
+            a?.id === decoded
+          );
+        });
+
+        if (matched) {
+          return matched as Author;
+        }
       }
     }
   } catch (err) {
-    console.warn('Aviso: Falha ao gerar metadados do autor:', err);
+    console.error('Erro protegido ao buscar autor em /autores/[slug]:', err);
   }
 
-  if (!author && (slug === 'conselho-editorial' || slug === '00000000-0000-0000-0000-000000000001')) {
-    author = {
-      id: '00000000-0000-0000-0000-000000000001',
-      name: 'Conselho Editorial',
-      slug: 'conselho-editorial',
-      role: 'Direção Política e Editorial',
-      bio: 'Órgão de direção política e teórica da revista A Revolta Vermelha.',
-      avatar_url: '/logo.webp',
-    };
+  if (
+    normalizedSlug === 'conselho-editorial' ||
+    decoded === CONSELHO_EDITORIAL_UUID
+  ) {
+    return DEFAULT_CONSELHO_EDITORIAL;
   }
+
+  return null;
+}
+
+export async function generateMetadata({ params }: AuthorPageProps): Promise<Metadata> {
+  const { slug } = await params;
+  const author = await findAuthorByParam(slug);
 
   if (!author) {
     return {
@@ -53,73 +126,55 @@ export async function generateMetadata({ params }: AuthorPageProps): Promise<Met
 
   return {
     title: `${author.name || 'Autor'} — A Revolta Vermelha`,
-    description: author.bio || 'Quadro editorial e articulistas da revista A Revolta Vermelha.',
+    description:
+      author.bio || 'Quadro editorial e articulistas da revista A Revolta Vermelha.',
   };
 }
 
 export default async function AuthorDetailPage({ params }: AuthorPageProps) {
   const { slug } = await params;
-  let author: Author | null = null;
-  let articles: Article[] = [];
-
-  // Consulta protegida com try/catch e cliente público anônimo (apenas SELECT)
+  let decodedSlug = slug;
   try {
-    if (supabase) {
-      // 1. Busca autor por slug ou por ID UUID
-      const { data: authorData, error: authorError } = await supabase
-        .from('authors')
-        .select('*')
-        .or(`slug.eq.${slug},id.eq.${slug}`)
-        .maybeSingle();
-
-      if (!authorError && authorData) {
-        author = authorData as Author;
-      }
-
-      // 2. Consulta simples em articles sem joins ambíguos
-      const { data: articlesData, error: articlesError } = await supabase
-        .from('articles')
-        .select('id, title, subtitle, excerpt, slug, cover_image_url, category, published_at, reading_time_minutes, author_id, translator_id, published')
-        .order('published_at', { ascending: false });
-
-      if (!articlesError && Array.isArray(articlesData)) {
-        articles = articlesData as unknown as Article[];
-      }
-    }
-  } catch (err) {
-    console.error('Falha protegida ao carregar autor por slug:', err);
+    decodedSlug = decodeURIComponent(slug).trim();
+  } catch {
+    decodedSlug = slug.trim();
   }
 
-  // Fallback seguro caso seja o Conselho Editorial institucional
-  if (!author && (slug === 'conselho-editorial' || slug === '00000000-0000-0000-0000-000000000001')) {
-    author = {
-      id: '00000000-0000-0000-0000-000000000001',
-      name: 'Conselho Editorial',
-      slug: 'conselho-editorial',
-      role: 'Direção Política e Editorial',
-      bio: 'Órgão de direção política e teórica da revista A Revolta Vermelha.',
-      avatar_url: '/logo.webp',
-    };
-  }
+  const author = await findAuthorByParam(decodedSlug);
 
   if (!author) {
     notFound();
   }
 
-  // Relacionamento em memória por author_id ou translator_id
-  const authorId = author.id;
-  const authorSlug = author.slug;
-  const authorArticles = articles.filter(
-    (a) =>
-      a &&
-      ((authorId && (a.author_id === authorId || a.translator_id === authorId)) ||
-        (authorSlug && (a.author?.slug === authorSlug || a.translator?.slug === authorSlug)))
+  let articles: Article[] = [];
+
+  // Busca pública simples em articles (select('*') evita falhas de nome de coluna)
+  try {
+    if (supabase) {
+      const { data: articlesData, error: articlesError } = await supabase
+        .from('articles')
+        .select('*')
+        .order('published_at', { ascending: false });
+
+      if (!articlesError && Array.isArray(articlesData)) {
+        articles = articlesData as unknown as Article[];
+      } else if (articlesError) {
+        console.warn('Aviso ao carregar artigos em /autores/[slug]:', articlesError.message);
+      }
+    }
+  } catch (err) {
+    console.error('Falha protegida ao listar artigos do autor:', err);
+  }
+
+  // Relacionamento em memória por author_id, translator_id ou fallback por nome/slug
+  const authorArticles = articles.filter((art) =>
+    doesArticleBelongToAuthor(art as unknown as ArticleLike, author)
   );
 
   return (
     <AuthorDetailClient
       initialAuthor={author}
-      slug={slug}
+      slug={decodedSlug}
       initialArticles={authorArticles}
     />
   );

@@ -66,7 +66,7 @@ export default function Footer() {
             </li>
             <li>
               <Link href="/?cat=OPINIÃO#artigos" className="hover:text-rev-red transition-colors">
-                → ARTIGOS DE OPINIÃO
+                → OPINIÃO
               </Link>
             </li>
             <li>

@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import CollapsibleEditorialNote from './CollapsibleEditorialNote';
 
 interface MarkdownRendererProps {
   content: string;
@@ -323,18 +324,25 @@ function parseMarkdownBlocks(lines: string[], options: ParseOptions = {}): React
       });
 
       if (variant === 'nota') {
+        const plainText = bodyLines.join(' ').trim();
+        const hasMultipleBlocks =
+          bodyLines.some((l) => l.trim() === '') ||
+          bodyLines.some(
+            (l) =>
+              isUnorderedListItem(l.trim()) ||
+              isOrderedListItem(l.trim()) ||
+              l.trim().startsWith('>') ||
+              l.trim().startsWith('#')
+          );
+        const isShortNote = !hasMultipleBlocks && plainText.length <= 240;
+
         nodes.push(
-          <aside
+          <CollapsibleEditorialNote
             key={`${keyPrefix}-nota-${quoteStartIdx}`}
-            aria-label="Nota editorial"
-            className="article-callout article-callout--nota my-8 bg-[#f4f4f5] border-l-2 border-[#18181b] px-5 py-6 sm:px-7 sm:py-6 text-[#27272a] text-[0.95em] leading-[1.75] not-italic normal-case"
+            isShort={isShortNote}
           >
-            <div className="mb-3 flex items-center gap-2 text-[0.75rem] font-semibold uppercase tracking-[0.08em] text-[#991b1b] select-none">
-              <span className="inline-block h-1.5 w-1.5 bg-[#991b1b]" aria-hidden="true" />
-              <span>NOTA EDITORIAL</span>
-            </div>
-            <div className="[&>*:last-child]:mb-0">{innerNodes}</div>
-          </aside>
+            {innerNodes}
+          </CollapsibleEditorialNote>
         );
       } else if (variant === 'destaque') {
         nodes.push(

@@ -29,6 +29,11 @@ import { CONSELHO_EDITORIAL_UUID, isValidUuid, ensureValidUuid } from '@/lib/uui
 import { generateSlug } from '@/lib/slug';
 import ImageUploadField from '@/components/ImageUploadField';
 import MarkdownRenderer from '@/components/MarkdownRenderer';
+import {
+  PUBLICATION_TYPE_OPTIONS,
+  getPublicationTypeLabel,
+  isEditorialPublication,
+} from '@/lib/publicationType';
 
 const CATEGORIES: ArticleCategory[] = [
   'EDITORIAL',
@@ -36,11 +41,6 @@ const CATEGORIES: ArticleCategory[] = [
   'NACIONAL & INTERNACIONAL',
   'RIO GRANDE DO NORTE (RN)',
   'TRADUÇÕES',
-];
-
-const PUBLICATION_TYPES: PublicationType[] = [
-  'ARTIGO EDITORIAL',
-  'ARTIGO DE OPINIÃO',
 ];
 
 interface ArticleFormProps {
@@ -340,16 +340,16 @@ export default function ArticleForm({ initialArticle, mode }: ArticleFormProps) 
 
             <div className="md:col-span-3 space-y-1">
               <label className="text-xs font-mono font-bold uppercase text-rev-black block">
-                NATUREZA / SELO*:
+                SELO (EDITORIAL / OPINIÃO)*:
               </label>
               <select
                 value={publicationType}
                 onChange={(e) => setPublicationType(e.target.value as PublicationType)}
                 className="w-full px-3 py-2.5 border border-rev-black font-mono text-xs bg-white focus:ring-2 focus:ring-rev-red outline-none"
               >
-                {PUBLICATION_TYPES.map((pt) => (
-                  <option key={pt} value={pt}>
-                    {pt}
+                {PUBLICATION_TYPE_OPTIONS.map((pt) => (
+                  <option key={pt.value} value={pt.value}>
+                    {pt.label}
                   </option>
                 ))}
               </select>
@@ -782,10 +782,12 @@ export default function ArticleForm({ initialArticle, mode }: ArticleFormProps) 
                     <div className="flex items-center gap-2 text-[11px]">
                       <span
                         className={`px-2 py-0.5 font-bold uppercase text-white ${
-                          publicationType === 'ARTIGO EDITORIAL' ? 'bg-rev-red' : 'bg-rev-black'
+                          isEditorialPublication(publicationType, category)
+                            ? 'bg-rev-red'
+                            : 'bg-rev-black'
                         }`}
                       >
-                        {publicationType}
+                        {getPublicationTypeLabel(publicationType, category)}
                       </span>
                       <span>•</span>
                       <span className="font-bold text-rev-black uppercase">{category}</span>

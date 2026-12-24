@@ -6,6 +6,10 @@ import { ExternalLink, Edit2, Trash2, Search, Loader2 } from 'lucide-react';
 import { Article } from '@/lib/types';
 import { isValidUuid } from '@/lib/uuid';
 import AuthorAvatar from '@/components/AuthorAvatar';
+import {
+  getPublicationTypeLabel,
+  isEditorialPublication,
+} from '@/lib/publicationType';
 
 interface AdminArticlesTableProps {
   initialArticles: Article[];
@@ -136,12 +140,12 @@ export default function AdminArticlesTable({ initialArticles }: AdminArticlesTab
                     <td className="py-3 px-4">
                       <span
                         className={`px-2 py-0.5 font-bold uppercase text-[9px] border border-rev-black ${
-                          art.publication_type === 'ARTIGO EDITORIAL'
+                          isEditorialPublication(art.publication_type, art.category)
                             ? 'bg-rev-red text-white'
                             : 'bg-white text-rev-black'
                         }`}
                       >
-                        {art.publication_type}
+                        {getPublicationTypeLabel(art.publication_type, art.category)}
                       </span>
                     </td>
                     <td className="py-3 px-4">

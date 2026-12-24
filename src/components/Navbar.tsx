@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname } from 'next/navigation';
@@ -9,11 +9,48 @@ import { Search, Menu, X, ArrowUpRight, Flame } from 'lucide-react';
 export default function Navbar() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  const [isHeaderVisible, setIsHeaderVisible] = useState(true);
+  const [isScrolled, setIsScrolled] = useState(false);
+  const lastScrollY = useRef(0);
   const pathname = usePathname();
 
   useEffect(() => {
     setIsMenuOpen(false);
+    setIsHeaderVisible(true);
   }, [pathname]);
+
+  useEffect(() => {
+    let ticking = false;
+
+    const handleScroll = () => {
+      if (ticking) return;
+      ticking = true;
+
+      window.requestAnimationFrame(() => {
+        const currentY = Math.max(window.scrollY || 0, 0);
+        const delta = currentY - lastScrollY.current;
+
+        setIsScrolled(currentY > 40);
+
+        if (isMenuOpen || currentY <= 40) {
+          setIsHeaderVisible(true);
+        } else if (delta > 6 && currentY > 90) {
+          // Rolando para baixo: recolhe o cabeçalho para liberar área de leitura
+          setIsHeaderVisible(false);
+        } else if (delta < -6) {
+          // Rolando para cima: reexibe o cabeçalho suavemente
+          setIsHeaderVisible(true);
+        }
+
+        lastScrollY.current = currentY;
+        ticking = false;
+      });
+    };
+
+    lastScrollY.current = window.scrollY || 0;
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, [isMenuOpen]);
 
   useEffect(() => {
     if (isMenuOpen) {
@@ -29,7 +66,7 @@ export default function Navbar() {
   const navLinks = [
     { label: 'INÍCIO', href: '/' },
     { label: 'EDITORIAL', href: '/?cat=EDITORIAL#artigos' },
-    { label: 'ARTIGOS DE OPINIÃO', href: '/?cat=OPINIÃO#artigos' },
+    { label: 'OPINIÃO', href: '/?cat=OPINIÃO#artigos' },
     { label: 'NACIONAL & INTERNACIONAL', href: '/?cat=NACIONAL%20%26%20INTERNACIONAL#artigos' },
     { label: 'RIO GRANDE DO NORTE (RN)', href: '/?cat=RIO%20GRANDE%20DO%20NORTE%20(RN)#artigos' },
     { label: 'TRADUÇÕES INÉDITAS', href: '/?cat=TRADUÇÕES#artigos' },
@@ -41,7 +78,12 @@ export default function Navbar() {
 
   return (
     <>
-      <header className="sticky top-0 z-40 w-full bg-rev-white border-b border-rev-black">
+      <header
+        onFocusCapture={() => setIsHeaderVisible(true)}
+        className={`sticky top-0 z-40 w-full bg-rev-white border-b border-rev-black transition-transform duration-300 ease-in-out will-change-transform ${
+          isHeaderVisible ? 'translate-y-0' : '-translate-y-full'
+        } ${isScrolled ? 'shadow-sm' : ''}`}
+      >
         {/* Faixa superior minimalista */}
         <div className="bg-rev-black text-rev-white text-[10px] uppercase tracking-widest py-1 px-4 flex items-center justify-between border-b border-rev-black font-mono">
           <div className="flex items-center gap-2">
@@ -61,7 +103,11 @@ export default function Navbar() {
 
         {/* Header Responsivo */}
         {/* 1. Versão Mobile (< 768px): Logotipo perfeitamente centralizado sem deslocamento */}
-        <div className="md:hidden relative w-full flex items-center justify-center min-h-[85px] px-14 py-2 bg-rev-white">
+        <div
+          className={`md:hidden relative w-full flex items-center justify-center px-14 bg-rev-white transition-all duration-200 ${
+            isScrolled ? 'min-h-[64px] py-1.5' : 'min-h-[82px] py-2'
+          }`}
+        >
           {/* Botão de Busca à Esquerda (Largura fixa 48px com borda 1px) */}
           <Link
             href="/busca"
@@ -99,7 +145,11 @@ export default function Navbar() {
         </div>
 
         {/* 2. Versão Desktop (>= 768px): Header clássico brutalista em 3 células rígidas */}
-        <div className="hidden md:grid max-w-[1400px] mx-auto md:grid-cols-12 items-stretch min-h-[110px] md:min-h-[130px]">
+        <div
+          className={`hidden md:grid max-w-[1400px] mx-auto md:grid-cols-12 items-stretch transition-all duration-200 ${
+            isScrolled ? 'min-h-[78px]' : 'min-h-[110px] md:min-h-[124px]'
+          }`}
+        >
           {/* Célula Esquerda (25% / col-span-3): BUSCA */}
           <div className="col-span-3 flex items-center border-r border-rev-black px-6">
             <Link
@@ -119,7 +169,11 @@ export default function Navbar() {
                 alt="A Revolta Vermelha - Revista Política"
                 width={620}
                 height={130}
-                className="w-full max-w-[520px] md:max-w-[620px] h-auto max-h-[115px] object-contain transition-transform group-hover:scale-[1.01]"
+                className={`w-full h-auto object-contain transition-all duration-200 group-hover:scale-[1.01] ${
+                  isScrolled
+                    ? 'max-w-[340px] max-h-[62px]'
+                    : 'max-w-[520px] md:max-w-[620px] max-h-[110px]'
+                }`}
                 priority
               />
             </Link>

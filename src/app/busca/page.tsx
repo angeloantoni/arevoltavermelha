@@ -5,6 +5,12 @@ import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { Search, Clock, ArrowRight, X, Tag } from 'lucide-react';
 import { ArticleCategory, Article } from '@/lib/types';
+import AuthorAvatar from '@/components/AuthorAvatar';
+import {
+  getPublicationTypeLabel,
+  isEditorialPublication,
+} from '@/lib/publicationType';
+import { getAuthorProfileHref } from '@/lib/authorMatching';
 
 const CATEGORIES: (ArticleCategory | 'TODOS')[] = [
   'TODOS',
@@ -60,6 +66,9 @@ function BuscaContent() {
         art.subtitle?.toLowerCase().includes(q) ||
         art.excerpt.toLowerCase().includes(q) ||
         art.publication_type.toLowerCase().includes(q) ||
+        getPublicationTypeLabel(art.publication_type, art.category)
+          .toLowerCase()
+          .includes(q) ||
         art.author?.name.toLowerCase().includes(q) ||
         art.tags?.some((t) => t.toLowerCase().includes(q) || q.includes(t.toLowerCase()))
       );
@@ -193,12 +202,12 @@ function BuscaContent() {
                   <div className="flex items-center justify-between text-[10px] font-mono text-rev-muted mb-2">
                     <span
                       className={`px-2 py-0.5 font-bold uppercase text-[9px] border border-rev-black ${
-                        art.publication_type === 'ARTIGO EDITORIAL'
+                        isEditorialPublication(art.publication_type, art.category)
                           ? 'bg-rev-red text-white'
                           : 'bg-rev-black text-white'
                       }`}
                     >
-                      {art.publication_type}
+                      {getPublicationTypeLabel(art.publication_type, art.category)}
                     </span>
                     <span className="flex items-center gap-1 font-bold text-rev-black">
                       <Clock className="w-3 h-3 text-rev-red" />
@@ -238,13 +247,28 @@ function BuscaContent() {
                   )}
                 </div>
 
-                <div className="pt-4 mt-6 border-t border-neutral-200 flex items-center justify-between">
-                  <span className="text-[10px] font-mono text-neutral-500 uppercase">
-                    POR: {art.author?.name || 'EDITORIAL'}
-                  </span>
+                <div className="pt-4 mt-6 border-t border-neutral-200 flex items-center justify-between gap-2">
+                  <Link
+                    href={getAuthorProfileHref(
+                      art.author,
+                      art.author?.name || 'Conselho Editorial'
+                    )}
+                    className="inline-flex items-center gap-2 min-w-0 group/author transition-colors"
+                    title={`Ver perfil de ${art.author?.name || 'Conselho Editorial'}`}
+                  >
+                    <AuthorAvatar
+                      name={art.author?.name || 'Conselho Editorial'}
+                      avatarUrl={art.author?.avatar_url}
+                      size="custom"
+                      className="w-8 h-8 border border-rev-black group-hover/author:border-rev-red transition-colors text-[10px]"
+                    />
+                    <span className="text-[11px] font-mono text-neutral-700 group-hover/author:text-rev-red uppercase font-bold truncate transition-colors">
+                      {art.author?.name || 'CONSELHO EDITORIAL'}
+                    </span>
+                  </Link>
                   <Link
                     href={`/artigo/${art.slug}`}
-                    className="inline-flex items-center gap-1 text-xs font-mono font-bold text-rev-black group-hover:text-rev-red uppercase"
+                    className="inline-flex items-center gap-1 text-xs font-mono font-bold text-rev-black group-hover:text-rev-red uppercase shrink-0"
                   >
                     <span>LER</span>
                     <ArrowRight className="w-4 h-4" />

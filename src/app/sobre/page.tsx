@@ -138,7 +138,7 @@ export default async function SobrePage() {
                   </div>
 
                   <h3 className="font-display font-black text-xl uppercase tracking-tight text-rev-black mb-3">
-                    PLURALIDADE NO DEBATE (ARTIGOS DE OPINIÃO)
+                    PLURALIDADE NO DEBATE (OPINIÃO)
                   </h3>
 
                   <p className="text-xs sm:text-sm font-mono text-neutral-700 leading-relaxed">
@@ -221,7 +221,7 @@ export default async function SobrePage() {
               </div>
 
               <div>
-                <strong className="text-white block uppercase">EDIÇÃO DE ARTIGOS DE OPINIÃO:</strong>
+                <strong className="text-white block uppercase">EDIÇÃO DE OPINIÃO:</strong>
                 <span className="block mt-1 font-bold text-white">{expediente.artigos_opiniao}</span>
                 <span className="text-[11px] text-neutral-400">{expediente.artigos_opiniao_desc}</span>
               </div>
@@ -260,10 +260,10 @@ export default async function SobrePage() {
               </Link>
 
               <a
-                href="mailto:contato@arevoltavermelha.com.br?subject=Submissao%20de%20Artigo%20de%20Opiniao"
+                href="mailto:contato@arevoltavermelha.com.br?subject=Submissao%20de%20Texto%20de%20Opiniao"
                 className="btn-brutalist !bg-white !text-rev-black hover:!bg-rev-red hover:!text-white !text-xs !py-2.5"
               >
-                <span>SUBMETER ARTIGO DE OPINIÃO →</span>
+                <span>SUBMETER TEXTO DE OPINIÃO →</span>
               </a>
             </div>
           </section>

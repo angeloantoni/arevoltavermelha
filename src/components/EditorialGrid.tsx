@@ -7,6 +7,11 @@ import { useSearchParams } from 'next/navigation';
 import { ArrowRight, Clock } from 'lucide-react';
 import { Article, ArticleCategory } from '@/lib/types';
 import AuthorAvatar from '@/components/AuthorAvatar';
+import {
+  getPublicationTypeLabel,
+  isEditorialPublication,
+} from '@/lib/publicationType';
+import { getAuthorProfileHref } from '@/lib/authorMatching';
 
 interface EditorialGridProps {
   initialArticles: Article[];
@@ -113,7 +118,12 @@ export default function EditorialGrid({ initialArticles }: EditorialGridProps) {
         {/* Grid Limpo de Artigos com Linhas Rígidas de 1px */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 border-t border-l border-rev-black">
           {visibleArticles.map((art) => {
-            const isEditorial = art.publication_type === 'ARTIGO EDITORIAL';
+            const isEditorial = isEditorialPublication(art.publication_type, art.category);
+            const badgeLabel = getPublicationTypeLabel(art.publication_type, art.category);
+            const authorHref = getAuthorProfileHref(
+              art.author,
+              art.author?.name || 'Conselho Editorial'
+            );
 
             return (
               <article
@@ -138,7 +148,7 @@ export default function EditorialGrid({ initialArticles }: EditorialGridProps) {
                           isEditorial ? 'bg-rev-red text-white' : 'bg-white text-rev-black'
                         }`}
                       >
-                        {art.publication_type}
+                        {badgeLabel}
                       </span>
                     </div>
                   </Link>
@@ -193,19 +203,23 @@ export default function EditorialGrid({ initialArticles }: EditorialGridProps) {
                   </div>
                 </div>
 
-                {/* Rodapé do Card: Autor e Acesso Direto */}
+                {/* Rodapé do Card: Autor clicável e Acesso Direto */}
                 <div className="p-5 pt-0 mt-3 border-t border-neutral-100 flex items-center justify-between gap-3">
-                  <div className="flex items-center gap-2.5 min-w-0 pr-1">
+                  <Link
+                    href={authorHref}
+                    className="flex items-center gap-2.5 min-w-0 pr-1 group/author transition-colors"
+                    title={`Ver perfil de ${art.author?.name || 'Conselho Editorial'}`}
+                  >
                     <AuthorAvatar
                       name={art.author?.name || 'Conselho Editorial'}
                       avatarUrl={art.author?.avatar_url}
                       size="custom"
-                      className="w-11 h-11 border-2 border-rev-black text-xs shadow-[1px_1px_0px_#111111]"
+                      className="w-11 h-11 border-2 border-rev-black group-hover/author:border-rev-red transition-colors text-xs shadow-[1px_1px_0px_#111111]"
                     />
-                    <span className="text-[11px] sm:text-xs font-mono text-neutral-800 uppercase font-bold truncate">
+                    <span className="text-[11px] sm:text-xs font-mono text-neutral-800 group-hover/author:text-rev-red uppercase font-bold truncate transition-colors">
                       {art.author?.name || 'CONSELHO EDITORIAL'}
                     </span>
-                  </div>
+                  </Link>
 
                   <Link
                     href={`/artigo/${art.slug}`}
