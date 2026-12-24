@@ -107,8 +107,8 @@ export default function ArticleReader({ article, relatedArticles = [] }: Article
         </div>
       </div>
 
-      {/* Barra de Ferramentas / Controles de Leitura Fixável */}
-      <div className="sticky top-0 z-30 bg-rev-white/95 backdrop-blur-sm border-b border-rev-black py-2.5 px-4 sm:px-6 print:hidden">
+      {/* Barra de Ferramentas / Controles de Leitura (fluxo normal do documento) */}
+      <div className="relative bg-rev-white border-b border-rev-black py-2.5 px-4 sm:px-6 print:hidden">
         <div className="max-w-[1400px] mx-auto flex flex-wrap items-center justify-between gap-3 text-xs font-mono">
           {/* Breadcrumb Técnico */}
           <div className="flex items-center gap-2 overflow-x-auto text-[11px] text-rev-muted">
